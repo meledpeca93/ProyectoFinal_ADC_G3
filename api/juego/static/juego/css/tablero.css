@@ -601,3 +601,72 @@ main:has(> .bm-game) {
         transition: none;
     }
 }
+
+/* Modal de confirmación personalizado */
+
+.bm-confirm-dialog {
+    width: min(420px, calc(100% - 32px));
+    box-sizing: border-box;
+    background: #101d31;
+    color: #e2e8f0;
+    border: 1px solid #214968;
+    border-radius: 20px;
+    padding: 28px;
+    text-align: center;
+    box-shadow: 0 20px 60px #0008;
+    margin: auto;
+}
+
+.bm-confirm-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+}
+
+.bm-confirm-icon {
+    color: #ffbf24;
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+.bm-confirm-dialog h2 {
+    color: #00d9ff;
+    font-size: 23px;
+    margin: 0 0 15px;
+}
+
+.bm-confirm-dialog p {
+    color: #b8c7da;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.bm-confirm-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.bm-confirm-actions button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#bmConfirmCancel {
+    background: transparent;
+    border: 1px solid #36516a;
+    color: #e2e8f0;
+}
+
+#bmConfirmAccept {
+    background: #00d9ff;
+    border: 1px solid #00d9ff;
+    color: #071323;
+}
+
+.bm-confirm-actions button:hover {
+    filter: brightness(1.2);
+}

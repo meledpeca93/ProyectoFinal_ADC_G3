@@ -24,7 +24,8 @@
     DIFICIL: { label: "Difícil", rows: 12, cols: 12, mines: 30, seconds: 480 }
   };
   let state = null;
-  let selectedLevel = (root.dataset.nivelInicial || "NORMAL").toUpperCase();
+  const initialLevel = (root.dataset.nivelInicial || "NORMAL").toUpperCase();
+  let selectedLevel = initialLevel;
   let flagMode = false;
   let busy = false;
   let pollHandle = null;
@@ -78,11 +79,27 @@
     stopPolling();
     pollHandle = window.setInterval(() => {
       if (state?.partida_id && !busy && state.estado === "EN_CURSO") syncState();
-    }, 3000);
+    }, 1000);
   }
   function isFinished() { return !state || state.estado !== "EN_CURSO"; }
+  let audioPartida = null, audioFinal = false, audioSegundo = null;
+  function audioEstado() {
+    if (!state) return;
+    if (audioPartida !== state.partida_id) {
+      audioPartida = state.partida_id; audioFinal = false; audioSegundo = null;
+    }
+    const t = Number(state.segundos_restantes);
+    if (state.estado === "EN_CURSO" && t > 0 && t <= 10 && t !== audioSegundo) {
+      audioSegundo = t; window.bmAudio?.play("alerta");
+    }
+    if (!audioFinal && ["GANADA", "PERDIDA", "TIEMPO_AGOTADO"].includes(state.estado)) {
+      audioFinal = true;
+      window.bmAudio?.play(state.estado === "GANADA" ? "victoria" : "derrota");
+    }
+  }
   function render() {
     if (!state) return;
+    audioEstado();
     const matrix = Array.isArray(state.tablero) ? state.tablero : [];
     const rows = matrix.length || Number(state.filas) || levels[selectedLevel].rows;
     const cols = matrix[0]?.length || Number(state.columnas) || levels[selectedLevel].cols;
@@ -139,7 +156,7 @@
     if (restoreFocus && !isFinished()) board.children[focusedIndex]?.focus({ preventScroll: true });
 
     document.querySelectorAll("[data-level]").forEach(button => {
-      const active = button.dataset.level === (state.dificultad || selectedLevel).toUpperCase();
+      const active = (button.dataset.level || "").toUpperCase() === (state.dificultad || selectedLevel).toUpperCase();
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
@@ -155,7 +172,7 @@
         // El usuario puede ver el tablero final unos instantes antes de ir al resumen.
         if (resultTimer === null) {
           const resultado = state.resultado_url;
-          resultTimer = window.setTimeout(() => window.location.assign(resultado), 900);
+          resultTimer = window.setTimeout(() => window.location.replace(resultado), 2600);
         }
       } else {
         say(resultMessage(state.estado), state.estado);
@@ -202,19 +219,43 @@
     $("bmNewGame").disabled = busy || resultTimer !== null;
   }
   async function restoreOrCreate() {
+    if (busy || resultTimer !== null) return;
+    const navigation = performance.getEntriesByType("navigation")[0]?.type;
+    const revisita = navigation === "back_forward" || navigation === "reload" || history.state?.bmVisited === true;
+    const explicitLevel = new URLSearchParams(location.search).has("nivel") && !revisita;
+    history.replaceState({ ...history.state, bmVisited: true }, "");
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (_) { saved = null; }
+    try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (_) {}
+    selectedLevel = initialLevel;
     if (saved?.id) {
-      selectedLevel = (saved.nivel || selectedLevel).toUpperCase();
-      state = { partida_id: saved.id, dificultad: selectedLevel, estado: "EN_CURSO", tablero: [] };
-      say("Recuperando tu partida…");
-      try { await refreshState(false); if (!isFinished()) startPolling(); return; }
-      catch (error) {
-        state = null;
-        if (error.status === 404) clearSession();
+      try {
+        const { data } = await request(endpoint(urls.estado, saved.id), { method: "GET" });
+        if (data.estado === "EN_CURSO") {
+          state = data;
+          selectedLevel = String(data.dificultad).toUpperCase();
+          if (explicitLevel && selectedLevel !== initialLevel) {
+            await createGame(initialLevel, true);
+          } else {
+            saveSession(); render(); startPolling();
+          }
+          return;
+        }
+        clearSession();
+      } catch (error) {
+        if (error.status !== 404) { say(error.message, "error"); return; }
+        clearSession();
       }
     }
-    await createGame(selectedLevel);
+    state = null;
+    if (revisita) {
+      say("No hay una partida guardada. Pulsa Nueva partida para comenzar.");
+      $("bmNewGame").disabled = false;
+      return;
+    }
+    await createGame(initialLevel, false);
+    if (explicitLevel && state?.estado === "EN_CURSO" && String(state.dificultad).toUpperCase() !== initialLevel) {
+      await createGame(initialLevel, true);
+    }
   }
   async function refreshState(silent = false) {
     if (!state?.partida_id) return;
@@ -243,10 +284,15 @@
     busy = true;
     const number = Number(state.movimientos || 0) + 1;
     const payload = { numero: number, tipo: type, f, c };
+    const antes = state.tablero.flat().filter(v => typeof v === "number" && v >= 0).length;
     try {
       // El mismo número y payload se conservan si hay un fallo de red: el endpoint es idempotente.
       const { data } = await request(endpoint(urls.accion, state.partida_id), { method: "POST", body: JSON.stringify(payload) });
       state = { ...state, ...data };
+      const despues = state.tablero.flat().filter(v => typeof v === "number" && v >= 0).length;
+      if (state.estado === "PERDIDA") window.bmAudio?.play("mina");
+      else if (type === "BANDERA") window.bmAudio?.play("bandera");
+      else if (despues > antes) window.bmAudio?.play(despues - antes > 1 ? "cascada" : "casilla");
       saveSession(); render();
       if (state.estado === "EN_CURSO") say(type === "BANDERA" ? "Bandera actualizada." : "Casilla descubierta.");
     } catch (error) {
@@ -257,9 +303,38 @@
       }
     } finally { busy = false; renderIfReady(); }
   }
+
+function confirmarAccion(titulo, mensaje, textoBoton) {
+    return new Promise(resolve => {
+        const dialog = document.getElementById("bmConfirmDialog");
+        const aceptar = document.getElementById("bmConfirmAccept");
+        const cancelar = document.getElementById("bmConfirmCancel");
+
+        document.getElementById("bmConfirmTitle").textContent = titulo;
+        document.getElementById("bmConfirmMessage").textContent = mensaje;
+        aceptar.textContent = textoBoton;
+
+        if (dialog.open) { resolve(false); return; }
+        dialog.returnValue = "cancelar";
+
+        aceptar.onclick = () => dialog.close("aceptar");
+        cancelar.onclick = () => dialog.close("cancelar");
+
+        dialog.addEventListener("close", () => {
+            resolve(dialog.returnValue === "aceptar");
+        }, { once: true });
+
+        dialog.showModal();
+    });
+}
+
   async function abandonGame() {
     if (!state?.partida_id || busy || isFinished()) return;
-    if (!window.confirm("¿Seguro que deseas abandonar esta partida?")) return;
+      if (!(await confirmarAccion(
+        "¿Abandonar partida?",
+        "La partida actual finalizará y perderás tu progreso.",
+        "Abandonar"
+    ))) return;
     busy = true;
     try {
       const { data } = await request(endpoint(urls.abandonar, state.partida_id), { method: "POST", body: "{}" });
@@ -324,15 +399,30 @@
     next = Math.max(0, Math.min(rows * cols - 1, next));
     buttons[next]?.focus();
   });
-  document.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", () => {
-    const level = button.dataset.level;
-    if (level && level !== selectedLevel && window.confirm("¿Iniciar una nueva partida con esta dificultad?")) createGame(level, true);
-  }));
-  $("bmNewGame").addEventListener("click", () => {
-    if (window.confirm("¿Deseas iniciar una nueva partida? Se cerrará la partida actual.")) createGame(selectedLevel, true);
-  });
+document.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", async () => {
+    const level = (button.dataset.level || "").toUpperCase();
+
+    if (level && level !== selectedLevel && await confirmarAccion(
+        "¿Cambiar dificultad?",
+        "Tu partida actual finalizará y comenzará una nueva con la dificultad seleccionada.",
+        "Cambiar nivel"
+    )) {
+        createGame(level, true);
+    }
+}));
+
+$("bmNewGame").addEventListener("click", async () => {
+    if (!state || await confirmarAccion(
+        "¿Nueva partida?",
+        "Se cerrará la partida actual y comenzarás desde cero.",
+        "Nueva partida"
+    )) {
+        createGame(selectedLevel, true);
+    }
+});
   $("bmFlagMode").addEventListener("click", toggleFlagMode);
   $("bmAbandon").addEventListener("click", abandonGame);
+  window.addEventListener("pageshow", event => { if (event.persisted) { window.location.reload(); } });
   window.addEventListener("online", () => { if (state?.partida_id) syncState();
     else restoreOrCreate(); });
   restoreOrCreate();

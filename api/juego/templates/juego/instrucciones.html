@@ -1,0 +1,167 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Cómo jugar | Buscaminas{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/inicio.css' %}">
+<link rel="stylesheet" href="{% static 'juego/css/instrucciones.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="home">
+    {% include "juego/inicio_iconos.html" %}
+
+    <header class="app-header">
+        <a class="app-header__brand" href="{{ rutas.inicio }}">
+            <span class="app-header__logo"></span>
+            <span>
+                <strong>BUSCAMINAS</strong>
+                <small>Proyecto 3 · Arquitectura de Computadoras</small>
+            </span>
+        </a>
+
+        <nav class="app-header__nav">
+            <a class="nav-link" href="{{ rutas.inicio }}">
+                <svg class="hm-icon"><use href="#hm-house"/></svg>
+                Inicio
+            </a>
+
+            <a class="nav-link nav-link--active"
+               href="{{ rutas.como_jugar }}" aria-current="page">
+                <svg class="hm-icon"><use href="#hm-circle-help"/></svg>
+                Cómo jugar
+            </a>
+
+            <a class="nav-link" href="{{ rutas.clasificacion }}">
+                <svg class="hm-icon"><use href="#hm-trophy"/></svg>
+                Clasificación
+            </a>
+
+            <a class="nav-link" href="{{ rutas.perfil }}">
+                <svg class="hm-icon"><use href="#hm-user-round"/></svg>
+                Mi perfil
+            </a>
+        </nav>
+    </header>
+
+    <section class="guia-contenedor">
+
+        <div class="guia-titulo">
+            <h1>Cómo jugar</h1>
+            <p>Aprende las reglas, controles y estrategias para dominar Buscaminas.</p>
+        </div>
+
+        <div class="guia-grid">
+
+            <article class="guia-panel">
+                <h2>🎯 Objetivo del juego</h2>
+
+                <p>Descubre todas las casillas seguras del tablero sin tocar ninguna mina.</p>
+
+                <div class="guia-tablero" aria-label="Ejemplo de tablero">
+                    <span class="abierta"></span>
+                    <span class="abierta numero-1">1</span>
+                    <span class="oculta">🚩</span>
+                    <span class="oculta"></span>
+
+                    <span class="abierta"></span>
+                    <span class="abierta numero-1">1</span>
+                    <span class="oculta"></span>
+                    <span class="oculta"></span>
+
+                    <span class="abierta"></span>
+                    <span class="abierta numero-1">1</span>
+                    <span class="oculta"></span>
+                    <span class="oculta"></span>
+
+                    <span class="abierta"></span>
+                    <span class="abierta"></span>
+                    <span class="abierta"></span>
+                    <span class="abierta"></span>
+                </div>
+
+                <p>Los números indican cuántas minas existen en las ocho casillas vecinas.</p>
+
+                <div class="guia-aviso">
+                    Tu primer clic siempre es seguro.
+                </div>
+            </article>
+
+            <article class="guia-panel">
+                <h2>🎮 Controles</h2>
+
+                <h3>Computadora</h3>
+                <ul>
+                    <li>Clic izquierdo: descubrir una casilla.</li>
+                    <li>Clic derecho: colocar o quitar una bandera.</li>
+                </ul>
+
+                <h3>Teléfono o tablet</h3>
+                <ul>
+                    <li>Toque: descubrir una casilla.</li>
+                    <li>Pulsación larga: colocar una bandera.</li>
+                    <li>Modo bandera: marcar minas mediante un toque.</li>
+                </ul>
+
+                <h3>Reglas principales</h3>
+                <ul>
+                    <li>Descubrir una mina termina la partida.</li>
+                    <li>Las casillas con valor cero generan una cascada.</li>
+                    <li>Ganas al descubrir todas las casillas seguras.</li>
+                    <li>Las banderas no son obligatorias para ganar.</li>
+                </ul>
+            </article>
+
+            <article class="guia-panel">
+                <h2>💡 Consejos rápidos</h2>
+
+                <ul>
+                    <li>Observa los números antes de descubrir una casilla.</li>
+                    <li>Marca las posibles minas con banderas.</li>
+                    <li>Aprovecha las zonas descubiertas en cascada.</li>
+                    <li>Vigila el tiempo restante.</li>
+                    <li>Comienza en dificultad fácil para practicar.</li>
+                </ul>
+
+                <h3>Sistema de puntuación</h3>
+
+                <div class="guia-formula">
+                    (800 + 3 × segundos restantes)
+                    × multiplicador
+                </div>
+
+                <p>Solo las partidas ganadas reciben puntos.</p>
+
+                <a class="neon-button" href="{{ rutas.jugar }}">
+                    Comenzar a jugar →
+                </a>
+            </article>
+
+        </div>
+
+        <article class="guia-panel guia-niveles">
+            <h2>▦ Niveles de dificultad</h2>
+
+            <div class="guia-niveles-grid">
+                {% for clave, nivel in niveles.items %}
+                <div class="guia-nivel nivel-{{ clave }}">
+                    <h3>{{ nivel.nombre }}</h3>
+                    <p>Tablero: {{ nivel.filas }} × {{ nivel.columnas }}</p>
+                    <p>Minas: {{ nivel.minas }}</p>
+                    <p>Tiempo: {{ nivel.limite_segundos }} segundos</p>
+                    <p>Multiplicador: ×{{ nivel.multiplicador }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+
+    </section>
+
+    <footer class="app-footer">
+        <span>Python · Django · PostgreSQL · Docker</span>
+        <span>Proyecto de clase · Arquitectura de Computadoras</span>
+    </footer>
+</div>
+{% endblock %}

@@ -968,3 +968,12 @@ def abandonar_partida(request, partida_id):
             finalizar_partida(partida, "ABANDONADA")
 
     return JsonResponse(estado_publico(partida))
+
+def instrucciones(request):
+    return render(request, "juego/instrucciones.html", {
+        "rutas": _obtener_rutas_navegacion(),
+        "niveles": NIVELES_CONFIG,
+        "nombre_jugador": _obtener_nombre_jugador(request.user),
+    })
+def creditos(request):
+    return render(request, "juego/creditos.html")
