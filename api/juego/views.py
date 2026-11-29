@@ -100,7 +100,7 @@ def _obtener_rutas_navegacion():
         "inicio": inicio_url,
         "como_jugar": _resolver_ruta("instrucciones", f"{inicio_url}#caracteristicas"),
         "clasificacion": _resolver_ruta("clasificacion", f"{inicio_url}#caracteristica-puntajes"),
-        "historial": _resolver_ruta("historial", _resolver_ruta("perfil", "/perfil/")),
+        "historial": reverse("historial"),
         "nueva_partida": _resolver_ruta("pantalla_juego", f"{inicio_url}#jugar"),
         "jugar": _resolver_ruta("pantalla_juego", ""),
         "perfil": _resolver_ruta("perfil", "/perfil/"),
