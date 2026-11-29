@@ -80,6 +80,12 @@ class PruebasPrivacidadHistorial(TestCase):
         self.assertEqual(self.client.get(antigua).status_code, 404)
 
         perfil = self.client.get(reverse("perfil"))
+        self.assertContains(
+            perfil,
+            '<a href="/historial/"><span aria-hidden="true">▥</span> Estadísticas</a>',
+            html=True,
+        )
+        self.assertContains(self.client.get(resultado), 'href="/historial/"')
         resumen = perfil.context["estadisticas"]
         self.assertEqual(resumen["total_partidas"], 2)
         self.assertEqual(resumen["puntaje_maximo"], 1370)
