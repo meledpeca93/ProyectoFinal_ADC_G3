@@ -57,7 +57,7 @@ class SesionPerfilTests(TestCase):
         self.assertEqual(respuesta.context["form"].non_field_errors().as_data()[0].code, "invalid_login")
         self.assertNotIn("_auth_user_id", self.client.session)
         datos["password"] = "Cascada-Azul-42!"
-        self.assertRedirects(self.client.post(url, datos), reverse("perfil"))
+        self.assertRedirects(self.client.post(url, datos), reverse("inicio"))
 
     def test_portada_enlaza_al_login_para_visitantes(self):
         inicio = reverse("inicio")
@@ -92,7 +92,7 @@ class SesionPerfilTests(TestCase):
             "password": "Cascada-Azul-42!",
             "csrfmiddlewaretoken": token,
             "next": "https://example.com",
-        }), reverse("perfil"))
+        }), reverse("inicio"))
         logout_url = reverse("cuentas:logout")
         self.assertEqual(cliente.get(logout_url).status_code, 405)
         self.assertEqual(cliente.post(logout_url).status_code, 403)
