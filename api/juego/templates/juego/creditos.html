@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Créditos · Buscaminas{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'juego/css/creditos.css' %}">{% endblock %}
+{% block content %}
+<article class="credits">
+<header><a href="{% url 'inicio' %}">← Volver al inicio</a><p class="eyebrow">UTH · Arquitectura de Computadoras</p><h1>Créditos y licencias</h1><p>Buscaminas · Proyecto 3</p></header>
+<div class="credits-grid">
+<section><h2>Equipo de desarrollo</h2><p>Proyecto académico desarrollado por ocho integrantes.</p><ul><li>Milton Javier Mejía Bardales</li><li>Nelsi Johana García Cerín</li><li>Emerson Ariel Midence</li><li>Ismael Edgardo Funez</li><li>Dimas Hernández</li><li>Kenaliz Ayeska Chávez Servellón</li><li>Edith Palencia</li><li>Melvin Edgardo Peña Caballero</li></ul></section>
+<section><h2>Tecnologías</h2><p>Python · Django · PostgreSQL · Docker · HTML · CSS · JavaScript · Web Audio API.</p></section>
+<section><h2>Música de fondo</h2><p>Inicio de sesión: <code>Musica_Login.mp4</code>.</p><p>Perfil y juego: <code>Musica_opciones.mp4</code>.</p><p>Recursos aportados por Melvin Peña, convertidos a Opus y AAC.</p><p class="notice">Autoría original, fuente y licencia pendientes de confirmar.</p></section>
+<section><h2>Efectos de sonido</h2><p>Descubrimiento, cascada, bandera, explosión, alerta, victoria y derrota.</p><p>Generados mediante síntesis con Web Audio API en el código del proyecto, sin archivos sonoros externos. No se ha declarado una licencia independiente de distribución.</p></section>
+</div><footer>Proyecto académico · Universidad Tecnológica de Honduras</footer></article>
+{% endblock %}

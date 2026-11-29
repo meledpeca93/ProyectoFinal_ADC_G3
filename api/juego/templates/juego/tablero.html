@@ -4,10 +4,15 @@
 {% block title %}Jugar · Buscaminas{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'juego/css/tablero.css' %}">
+<link rel="stylesheet" href="{% static 'juego/css/tablero.css' %}?v=historial-20261129-5">
 {% endblock %}
 
 {% block content %}
+{% with preferencias=request.user.perfil_jugador %}
+{% include "cuentas/musica_fondo.html" with pista_opus="cuentas/audio/musica-opciones.ogg" pista_aac="cuentas/audio/musica-opciones.m4a" volumen=preferencias.volumen_musica|default_if_none:50 silenciado=preferencias.silenciado only %}
+<span id="bmAudioPrefs" hidden data-volume="{{ preferencias.volumen_efectos|default_if_none:50 }}" data-muted="{{ preferencias.silenciado|yesno:'true,false,false' }}"></span>
+{% endwith %}
+
 <div id="bmGame" class="bm-game"
      data-usuario="{{ request.user.pk }}"
      data-nivel-inicial="{{ nivel_inicial }}"
@@ -77,8 +82,26 @@
     </aside>
   </div>
 </div>
+<dialog id="bmConfirmDialog" class="bm-confirm-dialog" aria-labelledby="bmConfirmTitle" aria-describedby="bmConfirmMessage">
+    <div class="bm-confirm-icon">⚠</div>
+
+    <h2 id="bmConfirmTitle">Confirmar acción</h2>
+
+    <p id="bmConfirmMessage"></p>
+
+    <div class="bm-confirm-actions">
+        <button type="button" id="bmConfirmCancel">
+            Cancelar
+        </button>
+
+        <button type="button" id="bmConfirmAccept">
+            Confirmar
+        </button>
+    </div>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'juego/js/tablero.js' %}?v=integracion-1" defer></script>
+<script src="{% static 'juego/js/audio-juego.js' %}?v=audio-2" defer></script>
+<script src="{% static 'juego/js/tablero.js' %}?v=audio-2" defer></script>
 {% endblock %}
