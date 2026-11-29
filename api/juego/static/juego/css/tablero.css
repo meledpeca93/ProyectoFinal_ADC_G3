@@ -1,3 +1,10 @@
+main:has(> .bm-game) {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
 
 /* =========================================================
    BUSCAMINAS - TABLERO JUGABLE
@@ -497,15 +504,16 @@
         gap: 10px;
     }
 
-    .bm-level-panel {
-        order: 0;
+    .bm-level-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
     }
 
-    .bm-level-panel .bm-level {
-        display: inline-block;
-        width: calc(33.333% - 7px);
-        vertical-align: top;
-        padding: 9px 6px;
+    .bm-level-options .bm-level {
+        min-height: 44px;
+        margin: 0;
+        padding: 6px 3px;
         font-size: 12px;
         text-align: center;
     }
@@ -542,6 +550,7 @@
     }
 
     .bm-side-info {
+        grid-column: auto;
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -563,11 +572,6 @@
 /* MÓVILES PEQUEÑOS */
 
 @media (max-width: 380px) {
-    .bm-level-panel .bm-level {
-        width: 100%;
-        text-align: left;
-    }
-
     .bm-board {
         gap: 1px;
         padding: 3px;
@@ -591,235 +595,9 @@
     }
 }
 
-/* AMPLIAR EL CONTENEDOR EN COMPUTADORAS */
-
-@media (min-width: 900px) {
-    .bm-game {
-        position: relative;
-        width: min(1500px, calc(100vw - 32px));
-        max-width: none;
-        margin-top: 14px;
-        margin-bottom: 14px;
-
-        /* Permite salir de un contenedor estrecho de base.html */
-        margin-left: calc(50% - 50vw + 16px);
-        margin-right: 0;
-        left: auto;
-        transform: none;
-    }
-
-    .bm-layout {
-        grid-template-columns:
-            minmax(220px, 260px)
-            minmax(0, 1fr)
-            minmax(240px, 290px);
-        gap: 20px;
-        padding: 20px;
-    }
-
-    .bm-play-area {
-        padding: 20px;
-    }
-
-    .bm-board {
-        width: min(100%, 760px);
-    }
-}
-
-/* ACCESIBILIDAD */
-
 @media (prefers-reduced-motion: reduce) {
     .bm-cell {
-        animation: none !important;
-        transition: none !important;
+        animation: none;
+        transition: none;
     }
-
-
-
-    /* ==========================================
-   AJUSTE FINAL DEL TAMAÑO DEL BUSCAMINAS
-   ========================================== */
-
-.bm-game {
-    width: calc(100% - 32px) !important;
-    max-width: 1600px !important;
-    margin: 16px auto !important;
-    position: relative;
-    left: auto;
-    transform: none;
-}
-
-.bm-layout {
-    display: grid;
-    grid-template-columns: minmax(220px, 270px) minmax(0, 1fr) minmax(250px, 310px);
-    gap: 20px;
-    width: 100%;
-    padding: 22px;
-    align-items: start;
-}
-
-.bm-play-area {
-    width: 100%;
-    min-width: 0;
-    padding: 22px;
-}
-
-.bm-board-wrap {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.bm-board {
-    width: min(100%, 850px);
-    max-width: 850px;
-    margin: 0 auto;
-    gap: 5px;
-    padding: 10px;
-}
-
-.bm-cell {
-    min-width: 0;
-    font-size: clamp(14px, 1.5vw, 24px);
-}
-
-@media (max-width: 1050px) {
-    .bm-layout {
-        grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
-    }
-
-    .bm-side-info {
-        grid-column: 1 / -1;
-    }
-}
-
-@media (max-width: 680px) {
-    .bm-game {
-        width: calc(100% - 10px) !important;
-        margin: 5px auto !important;
-    }
-
-    .bm-layout {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 10px;
-        gap: 12px;
-    }
-
-    .bm-board {
-        width: 100%;
-        max-width: 100%;
-        gap: 2px;
-        padding: 4px;
-    }
-
-    .bm-cell {
-        font-size: clamp(10px, 3.2vw, 17px);
-    }
-}
-
-
-/* ==========================================
-   CORRECCIÓN DEFINITIVA DEL ANCHO DEL JUEGO
-   ========================================== */
-
-/* Quitar límites del contenedor principal de base.html */
-html,
-body {
-    width: 100% !important;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-}
-
-/* Ampliar el contenedor exterior de Django */
-body > main {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-/* Ampliar la pantalla del buscaminas */
-body > main > .bm-game {
-    display: block;
-    position: static;
-    transform: none;
-    width: calc(100% - 40px) !important;
-    max-width: 1500px !important;
-    margin: 14px auto !important;
-}
-
-/* Distribución de los tres paneles */
-.bm-game .bm-layout {
-    display: grid;
-    width: 100%;
-    grid-template-columns:
-        minmax(220px, 260px)
-        minmax(0, 1fr)
-        minmax(240px, 290px);
-    gap: 20px;
-    padding: 20px;
-    align-items: start;
-}
-
-/* El área central debe aprovechar el espacio */
-.bm-game .bm-play-area {
-    width: 100%;
-    min-width: 0;
-    padding: 20px;
-}
-
-/* Tablero amplio y centrado */
-.bm-game .bm-board-wrap {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.bm-game .bm-board {
-    width: min(100%, 760px);
-    max-width: 760px;
-    margin: 0 auto;
-}
-
-/* Adaptación para tabletas */
-@media (max-width: 1050px) {
-    .bm-game .bm-layout {
-        grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
-    }
-
-    .bm-game .bm-side-info {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-    }
-}
-
-/* Adaptación para celulares */
-@media (max-width: 680px) {
-    body > main > .bm-game {
-        width: calc(100% - 10px) !important;
-        margin: 5px auto !important;
-    }
-
-    .bm-game .bm-layout {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 9px;
-        gap: 10px;
-    }
-
-    .bm-game .bm-side-info {
-        grid-column: auto;
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .bm-game .bm-board {
-        width: 100%;
-        max-width: 100%;
-    }
-}
-
-
-
-
-
 }

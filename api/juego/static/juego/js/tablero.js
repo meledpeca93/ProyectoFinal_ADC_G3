@@ -31,6 +31,7 @@
   let pressHandle = null;
   let longPressTriggered = false;
   let focusedIndex = 0;
+  let resultTimer = null;
 
   function getCookie(name) {
     const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
@@ -54,7 +55,7 @@
     const response = await fetch(url, { credentials: "same-origin", ...options, headers });
     let data;
     try { data = await response.json(); } catch (_) { data = {}; }
-    if (!response.ok && response.status !== 409) {
+    if (!response.ok || response.redirected) {
       const error = new Error(data.error || `Error del servidor (${response.status})`);
       error.status = response.status;
       error.data = data;
@@ -76,7 +77,7 @@
   function startPolling() {
     stopPolling();
     pollHandle = window.setInterval(() => {
-      if (state?.partida_id && !busy && state.estado === "EN_CURSO") refreshState(true);
+      if (state?.partida_id && !busy && state.estado === "EN_CURSO") syncState();
     }, 3000);
   }
   function isFinished() { return !state || state.estado !== "EN_CURSO"; }
@@ -103,6 +104,8 @@
     $("bmStatus").textContent = state.estado || "EN_CURSO";
     board.style.setProperty("--bm-cols", cols);
     board.setAttribute("aria-label", `Tablero ${rows} por ${cols}`);
+    const restoreFocus = board.contains(document.activeElement);
+    focusedIndex = Math.min(focusedIndex, rows * cols - 1);
     board.replaceChildren();
 
     matrix.forEach((row, f) => row.forEach((value, c) => {
@@ -113,6 +116,7 @@
       cell.dataset.row = f;
       cell.dataset.col = c;
       cell.dataset.index = index;
+      cell.tabIndex = index === focusedIndex ? 0 : -1;
       cell.setAttribute("aria-label", cellLabel(value, f, c));
       if (value === "B") {
         cell.textContent = "🚩";
@@ -126,10 +130,13 @@
         cell.dataset.number = value;
         if (value === 0) cell.setAttribute("aria-label", `Fila ${f + 1}, columna ${c + 1}, casilla vacía descubierta`);
       }
-      cell.disabled = isFinished() || (value !== null && value !== "B");
+      cell.disabled = isFinished();
+      if (typeof value === "number") cell.setAttribute("aria-disabled", "true");
       if (state.estado === "PERDIDA" && value === -1) cell.classList.add("is-exploded");
       board.appendChild(cell);
     }));
+
+    if (restoreFocus && !isFinished()) board.children[focusedIndex]?.focus({ preventScroll: true });
 
     document.querySelectorAll("[data-level]").forEach(button => {
       const active = button.dataset.level === (state.dificultad || selectedLevel).toUpperCase();
@@ -146,7 +153,10 @@
         clearSession();
         say(resultMessage(state.estado), state.estado);
         // El usuario puede ver el tablero final unos instantes antes de ir al resumen.
-        window.setTimeout(() => { window.location.assign(state.resultado_url); }, 1800);
+        if (resultTimer === null) {
+          const resultado = state.resultado_url;
+          resultTimer = window.setTimeout(() => window.location.assign(resultado), 900);
+        }
       } else {
         say(resultMessage(state.estado), state.estado);
       }
@@ -162,23 +172,35 @@
   function resultMessage(status) {
     return ({ GANADA: "¡Felicidades! Has ganado la partida.", PERDIDA: "Has encontrado una mina. Fin de la partida.", TIEMPO_AGOTADO: "Se agotó el tiempo de la partida.", ABANDONADA: "Has abandonado la partida." })[status] || "La partida ha finalizado.";
   }
-  async function createGame(level = selectedLevel) {
-    if (busy) return;
-    busy = true; stopPolling(); selectedLevel = levels[level] ? level : "NORMAL";
-    say("Creando una nueva partida…");
+  async function createGame(level = selectedLevel, replace = false) {
+    if (busy || resultTimer !== null) return;
+    busy = true;
+    stopPolling();
+    selectedLevel = levels[level] ? level : "NORMAL";
+    say("Preparando la partida…");
     try {
-      const { data } = await request(urls.nueva, { method: "POST", body: JSON.stringify({ nivel: selectedLevel }) });
-      state = { ...data, dificultad: data.nivel, tablero: [], banderas: 0, descubiertas: 0, movimientos: 0, segundos_restantes: data.tiempo };
+      const { data } = await request(urls.nueva, {
+        method: "POST",
+        body: JSON.stringify({ nivel: selectedLevel, reemplazar: replace }),
+      });
+      state = data;
+      selectedLevel = data.dificultad;
+      flagMode = false;
+      focusedIndex = 0;
       saveSession();
-      render();
-      say("Partida lista. El primer clic será seguro.");
-      await refreshState(false);
-      startPolling();
+      say("Partida en curso. El primer descubrimiento es seguro.");
     } catch (error) {
-      say(`${error.message}. Comprueba que hayas iniciado sesión y que Django esté funcionando.`, "error");
-    } finally { busy = false; renderIfReady(); }
+      say(error.message, "error");
+    } finally {
+      busy = false;
+      renderIfReady();
+      if (!isFinished()) startPolling();
+    }
   }
-  function renderIfReady() { if (state) render(); }
+  function renderIfReady() {
+    if (state) render();
+    $("bmNewGame").disabled = busy || resultTimer !== null;
+  }
   async function restoreOrCreate() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (_) { saved = null; }
@@ -187,7 +209,10 @@
       state = { partida_id: saved.id, dificultad: selectedLevel, estado: "EN_CURSO", tablero: [] };
       say("Recuperando tu partida…");
       try { await refreshState(false); if (!isFinished()) startPolling(); return; }
-      catch (_) { clearSession(); state = null; }
+      catch (error) {
+        state = null;
+        if (error.status === 404) clearSession();
+      }
     }
     await createGame(selectedLevel);
   }
@@ -201,6 +226,13 @@
       if (!silent) say(`No se pudo recuperar el estado: ${error.message}`, "error");
       throw error;
     }
+  }
+  async function syncState() {
+    if (busy || isFinished()) return;
+    busy = true;
+    try { await refreshState(true); }
+    catch (_) { say("Se perdió la conexión. El reloj sigue en el servidor.", "error"); }
+    finally { busy = false; renderIfReady(); }
   }
   async function performAction(f, c, type) {
     if (!state?.partida_id || busy || isFinished()) return;
@@ -219,7 +251,7 @@
       if (state.estado === "EN_CURSO") say(type === "BANDERA" ? "Bandera actualizada." : "Casilla descubierta.");
     } catch (error) {
       say(error.message || "No se pudo registrar el movimiento.", "error");
-      if (error.status === 409 || error.status >= 500) {
+      if (!error.status || error.status === 409 || error.status >= 500) {
         // Reconciliar con el servidor antes de aceptar otra jugada.
         try { await refreshState(true); } catch (_) { /* se conserva la sesión para reintentar */ }
       }
@@ -232,7 +264,6 @@
     try {
       const { data } = await request(endpoint(urls.abandonar, state.partida_id), { method: "POST", body: "{}" });
       state = { ...state, ...data }; clearSession(); render();
-      if (state.resultado_url) window.setTimeout(() => window.location.assign(state.resultado_url), 900);
     } catch (error) { say(error.message, "error"); }
     finally { busy = false; renderIfReady(); }
   }
@@ -253,12 +284,15 @@
   });
   board.addEventListener("contextmenu", event => {
     const pos = coordsFrom(event.target); if (!pos) return;
-    event.preventDefault(); performAction(pos.f, pos.c, "BANDERA");
+    event.preventDefault();
+    if (!longPressTriggered && (!event.pointerType || event.pointerType === "mouse")) {
+      performAction(pos.f, pos.c, "BANDERA");
+    }
   });
   board.addEventListener("pointerdown", event => {
     const pos = coordsFrom(event.target);
-    if (!pos || event.pointerType === "mouse" || event.button !== 0) return;
     longPressTriggered = false;
+    if (!pos || event.pointerType === "mouse" || event.button !== 0) return;
     pressHandle = window.setTimeout(() => {
       longPressTriggered = true;
       performAction(pos.f, pos.c, "BANDERA");
@@ -268,6 +302,13 @@
     if (pressHandle) window.clearTimeout(pressHandle);
     pressHandle = null;
   }));
+  board.addEventListener("focusin", event => {
+    const pos = coordsFrom(event.target);
+    if (!pos) return;
+    if (board.children[focusedIndex]) board.children[focusedIndex].tabIndex = -1;
+    focusedIndex = Number(pos.cell.dataset.index);
+    pos.cell.tabIndex = 0;
+  });
   board.addEventListener("keydown", event => {
     const pos = coordsFrom(event.target); if (!pos) return;
     const buttons = [...board.querySelectorAll(".bm-cell")];
@@ -285,13 +326,14 @@
   });
   document.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", () => {
     const level = button.dataset.level;
-    if (level && level !== selectedLevel && window.confirm("¿Iniciar una nueva partida con esta dificultad?")) createGame(level);
+    if (level && level !== selectedLevel && window.confirm("¿Iniciar una nueva partida con esta dificultad?")) createGame(level, true);
   }));
   $("bmNewGame").addEventListener("click", () => {
-    if (window.confirm("¿Deseas iniciar una nueva partida? Se cerrará la partida actual.")) createGame(selectedLevel);
+    if (window.confirm("¿Deseas iniciar una nueva partida? Se cerrará la partida actual.")) createGame(selectedLevel, true);
   });
   $("bmFlagMode").addEventListener("click", toggleFlagMode);
   $("bmAbandon").addEventListener("click", abandonGame);
-  window.addEventListener("online", () => { if (state?.partida_id) refreshState(true).catch(() => {}); });
+  window.addEventListener("online", () => { if (state?.partida_id) syncState();
+    else restoreOrCreate(); });
   restoreOrCreate();
 })();

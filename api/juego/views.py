@@ -1,5 +1,6 @@
 import json
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
@@ -465,7 +466,7 @@ def pantalla_juego(request):
     if nivel not in NIVELES_CONFIG:
         nivel = "normal"
     return render(request, "juego/tablero.html", {
-        "casillas": range(64),
+        "niveles": {clave.upper(): config for clave, config in NIVELES_CONFIG.items()},
         "nivel_inicial": nivel.upper(),
     })
 
@@ -475,6 +476,7 @@ def pantalla_juego(request):
 def resultado_partida(request, partida_id):
     partida = get_object_or_404(
         Partida, pk=partida_id, usuario=request.user, estado__in=DESENLACES_RESULTADO,
+        estado_juego__has_key="tablero",
     )
     juego = partida.estado_juego
     minas = {
@@ -513,6 +515,7 @@ def resultado_partida(request, partida_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def nueva_partida(request):
 
     try:
@@ -523,13 +526,30 @@ def nueva_partida(request):
             status=400
         )
 
+    if not isinstance(datos, dict):
+        return JsonResponse({"error": "JSON invalido"}, status=400)
     nivel = datos.get("nivel")
 
-    if nivel not in NIVELES:
+    if not isinstance(nivel, str) or nivel not in NIVELES:
         return JsonResponse(
             {"error": "Nivel invalido"},
             status=400
         )
+
+    get_user_model().objects.select_for_update().values_list("pk", flat=True).get(pk=request.user.pk)
+    reemplazar = datos.get("reemplazar") is True
+    activas = (
+        Partida.objects.select_for_update()
+        .filter(usuario=request.user, estado="EN_CURSO")
+        .order_by("-inicio_servidor", "-pk")
+    )
+    for activa in activas:
+        if segundos_restantes(activa) == 0:
+            finalizar_partida(activa, "TIEMPO_AGOTADO")
+        elif reemplazar:
+            finalizar_partida(activa, "ABANDONADA")
+        else:
+            return JsonResponse(datos_partida_lista(activa))
 
     config = NIVELES[nivel]
 
@@ -550,16 +570,19 @@ def nueva_partida(request):
         estado_juego=estado_juego,
     )
 
-    return JsonResponse({
-        "ok": True,
-        "partida_id": str(partida.id),
-        "estado": partida.estado,
+    return JsonResponse(datos_partida_lista(partida))
+
+
+def datos_partida_lista(partida):
+    juego = partida.estado_juego
+    return {
+        **estado_publico(partida),
         "nivel": partida.dificultad,
-        "filas": config["filas"],
-        "columnas": config["columnas"],
-        "minas": config["minas"],
-        "tiempo": config["tiempo"],
-    })
+        "filas": juego["filas"],
+        "columnas": juego["columnas"],
+        "minas": juego["minas"],
+        "tiempo": partida.limite_segundos,
+    }
 
 def segundos_restantes(partida):
 

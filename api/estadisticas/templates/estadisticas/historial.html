@@ -116,7 +116,13 @@
                     <tr>
                         <td>{{ partida.inicio_servidor|date:"d/m/Y H:i" }}</td>
                         <td>{{ partida.get_dificultad_display }}</td>
-                        <td>{{ partida.get_estado_display }}</td>
+                        <td>
+                            {% if "tablero" in partida.estado_juego %}
+                                <a href="{% url 'resultado_partida' partida.id %}">{{ partida.get_estado_display }}</a>
+                            {% else %}
+                                {{ partida.get_estado_display }}
+                            {% endif %}
+                        </td>
                         <td>{{ partida.puntaje }}</td>
                         <td>{{ partida.duracion_segundos }} s</td>
                     </tr>

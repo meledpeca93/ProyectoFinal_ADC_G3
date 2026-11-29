@@ -2,6 +2,7 @@ from django.db.models import (
     Avg,
     Count,
     F,
+    Max,
     Q,
     Window,
 )
@@ -26,7 +27,7 @@ DIFICULTADES = [
 ]
 
 
-def obtener_estadisticas_jugador(usuario):
+def obtener_estadisticas_jugador(usuario, *, por_nivel=False):
     """
     Obtiene las estadísticas generales de un jugador.
 
@@ -55,6 +56,7 @@ def obtener_estadisticas_jugador(usuario):
             ),
         ),
         tiempo_promedio=Avg("duracion_segundos"),
+        puntaje_maximo=Max("puntaje"),
     )
 
     total = resumen["total_partidas"] or 0
@@ -75,6 +77,17 @@ def obtener_estadisticas_jugador(usuario):
         else 0
     )
     resumen["porcentaje_victorias"] = porcentaje_victorias
+    if por_nivel:
+        promedios = {
+            fila["dificultad"]: round(fila["promedio"])
+            for fila in partidas.values("dificultad").annotate(
+                promedio=Avg("duracion_segundos"),
+            )
+        }
+        resumen["tiempo_por_nivel"] = [
+            (nombre, promedios.get(clave))
+            for clave, nombre in Partida.DIFICULTADES
+        ]
 
     return resumen
 

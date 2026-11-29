@@ -446,3 +446,24 @@ class ResultadoPartidaTests(TestCase):
 
         self.client.force_login(User.objects.create_user("otro-jugador"))
         self.assertEqual(self.client.get(resultado).status_code, 404)
+
+    def test_tablero_reanuda_la_partida_y_reemplaza_solo_al_confirmar(self):
+        jugador = User.objects.create_user("jugador-reconexion")
+        self.client.force_login(jugador)
+        pantalla = self.client.get(reverse("pantalla_juego"), {"nivel": "dificil"})
+        self.assertContains(pantalla, 'data-nivel-inicial="DIFICIL"')
+        self.assertContains(pantalla, "juego/js/tablero.js")
+
+        url = reverse("nueva_partida")
+        primera = self.client.post(url, {"nivel": "DIFICIL"}, content_type="application/json").json()
+        reanudada = self.client.post(url, {"nivel": "FACIL"}, content_type="application/json").json()
+        self.assertEqual(reanudada["partida_id"], primera["partida_id"])
+        self.assertEqual(reanudada["dificultad"], "DIFICIL")
+        self.assertEqual(len(reanudada["tablero"]), 12)
+
+        nueva = self.client.post(
+            url, {"nivel": "FACIL", "reemplazar": True}, content_type="application/json",
+        ).json()
+        self.assertNotEqual(nueva["partida_id"], primera["partida_id"])
+        self.assertEqual(Partida.objects.get(pk=primera["partida_id"]).estado, "ABANDONADA")
+        self.assertEqual(Partida.objects.filter(usuario=jugador, estado="EN_CURSO").count(), 1)
