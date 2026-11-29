@@ -6,6 +6,7 @@ from juego.views import inicio_juego, resultado_partida
 from .views import salud
 
 urlpatterns = [
+    path("", include("estadisticas.urls")),
     path("", inicio_juego, name="inicio"),
     path("cuentas/", include("cuentas.urls")),
     path("perfil/", perfil, name="perfil"),
