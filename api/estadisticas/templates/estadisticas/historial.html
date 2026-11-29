@@ -1,0 +1,153 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'estadisticas/css/historial.css' %}">
+
+<div class="historial-container">
+
+    <div class="historial-header">
+        <div>
+            <h1>Historial de partidas</h1>
+            <p>Consulta tus resultados y tu rendimiento en Buscaminas.</p>
+        </div>
+        <a href="{% url 'inicio' %}" class="btn-volver">Volver al inicio</a>
+    </div>
+
+    <!-- RESUMEN DE ESTADÍSTICAS -->
+    <section class="estadisticas-grid">
+
+        <div class="estadistica-card">
+            <span>Total de partidas</span>
+            <h2>{{ estadisticas.total_partidas }}</h2>
+        </div>
+
+        <div class="estadistica-card">
+            <span>Victorias</span>
+            <h2>{{ estadisticas.victorias }}</h2>
+        </div>
+
+        <div class="estadistica-card">
+            <span>Derrotas</span>
+            <h2>{{ estadisticas.derrotas }}</h2>
+        </div>
+
+        <div class="estadistica-card">
+            <span>Porcentaje de victorias</span>
+            <h2>{{ estadisticas.porcentaje_victorias }}%</h2>
+        </div>
+
+        <div class="estadistica-card">
+            <span>Tiempo promedio</span>
+            <h2>{{ estadisticas.tiempo_promedio }} s</h2>
+        </div>
+
+    </section>
+
+    <!-- MEJORES RESULTADOS -->
+    <section class="mejores-resultados">
+        <h2>Mis mejores resultados</h2>
+
+        <div class="mejores-grid">
+            {% for dificultad, partida in mejores.items %}
+                <div class="mejor-card">
+                    <span>{{ dificultad }}</span>
+
+                    {% if partida %}
+                        <h3>{{ partida.puntaje }} puntos</h3>
+                        <p>Duración: {{ partida.duracion_segundos }} segundos</p>
+                    {% else %}
+                        <h3>Sin resultados</h3>
+                        <p>Completa una partida para registrar tu marca.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- FILTROS -->
+    <section class="filtros-section">
+        <h2>Filtrar partidas</h2>
+
+        <form method="get" class="filtros-form">
+
+            <select name="dificultad">
+                <option value="">Todas las dificultades</option>
+                <option value="FACIL" {% if filtro_dificultad == "FACIL" %}selected{% endif %}>Fácil</option>
+                <option value="NORMAL" {% if filtro_dificultad == "NORMAL" %}selected{% endif %}>Normal</option>
+                <option value="DIFICIL" {% if filtro_dificultad == "DIFICIL" %}selected{% endif %}>Difícil</option>
+            </select>
+
+            <select name="resultado">
+                <option value="">Todos los resultados</option>
+                <option value="GANADA" {% if filtro_resultado == "GANADA" %}selected{% endif %}>Ganada</option>
+                <option value="PERDIDA" {% if filtro_resultado == "PERDIDA" %}selected{% endif %}>Perdida</option>
+                <option value="TIEMPO_AGOTADO" {% if filtro_resultado == "TIEMPO_AGOTADO" %}selected{% endif %}>Tiempo agotado</option>
+                <option value="ABANDONADA" {% if filtro_resultado == "ABANDONADA" %}selected{% endif %}>Abandonada</option>
+            </select>
+
+            <input type="date" name="fecha" value="{{ filtro_fecha }}">
+
+            <button type="submit">Aplicar filtros</button>
+            <a href="{% url 'historial' %}">Limpiar</a>
+
+        </form>
+    </section>
+
+    <!-- TABLA DE PARTIDAS -->
+    <section class="tabla-section">
+        <h2>Mis partidas</h2>
+
+        <div class="tabla-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Dificultad</th>
+                        <th>Resultado</th>
+                        <th>Puntaje</th>
+                        <th>Duración</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for partida in partidas %}
+                    <tr>
+                        <td>{{ partida.inicio_servidor|date:"d/m/Y H:i" }}</td>
+                        <td>{{ partida.get_dificultad_display }}</td>
+                        <td>{{ partida.get_estado_display }}</td>
+                        <td>{{ partida.puntaje }}</td>
+                        <td>{{ partida.duracion_segundos }} s</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">Todavía no tienes partidas registradas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="paginacion">
+
+            {% if partidas.has_previous %}
+                <a href="?page=1&dificultad={{ filtro_dificultad }}&resultado={{ filtro_resultado }}&fecha={{ filtro_fecha }}">Primera</a>
+                <a href="?page={{ partidas.previous_page_number }}&dificultad={{ filtro_dificultad }}&resultado={{ filtro_resultado }}&fecha={{ filtro_fecha }}">Anterior</a>
+            {% endif %}
+
+            <span>
+                Página {{ partidas.number }} de {{ partidas.paginator.num_pages }}
+            </span>
+
+            {% if partidas.has_next %}
+                <a href="?page={{ partidas.next_page_number }}&dificultad={{ filtro_dificultad }}&resultado={{ filtro_resultado }}&fecha={{ filtro_fecha }}">Siguiente</a>
+                <a href="?page={{ partidas.paginator.num_pages }}&dificultad={{ filtro_dificultad }}&resultado={{ filtro_resultado }}&fecha={{ filtro_fecha }}">Última</a>
+            {% endif %}
+
+        </div>
+    </section>
+
+</div>
+{% endblock %}

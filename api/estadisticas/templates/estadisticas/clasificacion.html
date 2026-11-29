@@ -1,0 +1,89 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}">
+
+<div class="clasificacion-container">
+
+    <header class="clasificacion-header">
+        <div>
+            <h1>Clasificación global</h1>
+            <p>Los 10 mejores jugadores de Buscaminas por dificultad.</p>
+        </div>
+
+        <a href="{% url 'inicio' %}" class="btn-volver">Volver al inicio</a>
+    </header>
+
+    <!-- SELECTOR DE DIFICULTAD -->
+    <section class="selector-dificultad">
+        <h2>Seleccionar dificultad</h2>
+
+        <form method="get">
+            <select name="dificultad" onchange="this.form.submit()">
+                <option value="FACIL" {% if dificultad_actual == "FACIL" %}selected{% endif %}>Fácil</option>
+                <option value="NORMAL" {% if dificultad_actual == "NORMAL" %}selected{% endif %}>Normal</option>
+                <option value="DIFICIL" {% if dificultad_actual == "DIFICIL" %}selected{% endif %}>Difícil</option>
+            </select>
+        </form>
+    </section>
+
+    <!-- TABLA DE CLASIFICACIÓN -->
+    <section class="tabla-clasificacion">
+        <h2>Top 10 jugadores</h2>
+
+        <div class="tabla-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Posición</th>
+                        <th>Jugador</th>
+                        <th>Puntaje</th>
+                        <th>Duración</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for partida in resultados %}
+                    <tr>
+                        <td>
+                            {% if forloop.counter == 1 %}
+                                🥇 1
+                            {% elif forloop.counter == 2 %}
+                                🥈 2
+                            {% elif forloop.counter == 3 %}
+                                🥉 3
+                            {% else %}
+                                {{ forloop.counter }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if partida.usuario.perfil_jugador.alias %}
+                                {{ partida.usuario.perfil_jugador.alias }}
+                            {% else %}
+                                {{ partida.usuario.username }}
+                            {% endif %}
+                        </td>
+
+                        <td>{{ partida.puntaje }} puntos</td>
+                        <td>{{ partida.duracion_segundos }} segundos</td>
+                        <td>{{ partida.fin_servidor|date:"d/m/Y H:i" }}</td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            Todavía no hay resultados para esta dificultad.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
