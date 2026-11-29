@@ -187,3 +187,21 @@ Una acción, una consulta de tiempo o un abandono que devuelve un estado final i
 Pasaron 42 pruebas de Django. En un Compose aislado se verificó en Chrome el recorrido desde Inicio, pasando por el acceso y el registro, hasta un tablero Normal de 100 casillas. Una jugada y el abandono llevaron al resultado de esa partida guardada. La pantalla de resultado se comprobó a 1600 y 390 px de ancho.
 
 El historial y la clasificación quedan pendientes de sus módulos. El motor integrado crea partidas nuevas y todavía requiere una revisión separada de concurrencia para garantizar una única partida activa por usuario al abrir varias pestañas.
+
+## Tablero interactivo del integrante 4
+
+El PR #3 incorporó los estilos y el controlador del tablero de Ismael Edgardo Funez. La plantilla `juego/tablero.html` carga ahora esos archivos y les proporciona el nivel elegido, las rutas Django y el token CSRF. El tablero admite 8×8, 10×10 y 12×12, controles de ratón, pulsación larga de 500 ms, modo bandera y teclado. Consulta el tiempo y el estado oficiales en Django y abre el resultado persistido cuando termina la partida.
+
+La vista recuerda el identificador de la partida al recargar. Si el navegador pierde esa referencia, la API recupera la partida activa del usuario. Con PostgreSQL, la creación se serializa bloqueando la fila del usuario. Una solicitud normal reanuda la partida vigente y el reemplazo confirmado finaliza la anterior antes de crear la siguiente. No se añadieron tablas ni migraciones.
+
+Pasaron 43 pruebas de Django. En Chrome se verificó el flujo desde Inicio hasta un tablero Difícil y el resultado persistido de un abandono. Se probaron el clic, la recarga, la pulsación larga, el teclado y el clic derecho, sin desbordamiento horizontal a 360, 390 y 1440 px.
+
+### Integración del historial y la clasificación (PR #5)
+
+Dimas Hernández incorporó el historial privado filtrable y paginado, las consultas de estadísticas y la clasificación pública de las diez mejores victorias por dificultad. La integración reutiliza las partidas finalizadas que guarda el motor.
+
+- Inicio y Resultado enlazan a `/historial/` y `/clasificacion/`. Cada fila del historial abre el resultado oficial de la partida del usuario.
+- `/perfil/` muestra totales, porcentaje de victorias, puntaje máximo y duración promedio por dificultad. Historial y perfil excluyen las partidas activas.
+- `/clasificacion/?nivel=normal` acepta el filtro definido en el contrato. El filtro `dificultad` sigue disponible para los enlaces existentes.
+
+Para la próxima integración, probar el recorrido Inicio → Jugar → Resultado → Historial → Perfil, y comprobar que una victoria aparece en la clasificación del nivel correspondiente. Registrar las verificaciones y el punto de partida del siguiente integrante en esta bitácora.

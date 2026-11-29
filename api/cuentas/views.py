@@ -7,6 +7,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from estadisticas.services import obtener_estadisticas_jugador
+
 from .forms import PerfilForm, RegistroForm
 from .models import PerfilJugador
 
@@ -47,4 +49,8 @@ def perfil(request):
             messages.success(request, "Tus preferencias se guardaron.")
             return redirect("perfil")
         preferencias.refresh_from_db()
-    return render(request, "cuentas/perfil.html", {"form": form, "preferencias": preferencias})
+    return render(request, "cuentas/perfil.html", {
+        "form": form,
+        "preferencias": preferencias,
+        "estadisticas": obtener_estadisticas_jugador(request.user, por_nivel=True),
+    })

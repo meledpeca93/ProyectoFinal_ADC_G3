@@ -48,7 +48,19 @@
     <section id="estadisticas" class="cuentas__panel perfil__estadisticas" aria-labelledby="titulo-estadisticas">
       <h2 id="titulo-estadisticas"><span aria-hidden="true">▥</span> Estadísticas personales</h2>
       {% block estadisticas_perfil %}
-        <p>Las estadísticas estarán disponibles cuando se integre el registro de partidas.</p>
+        {% if estadisticas.total_partidas %}
+          <p>{{ estadisticas.total_partidas }} finalizadas · {{ estadisticas.victorias }} ganadas · {{ estadisticas.derrotas }} sin victoria</p>
+          <p>Victorias {{ estadisticas.porcentaje_victorias }} % · Puntaje máximo {{ estadisticas.puntaje_maximo }}</p>
+          <h3>Tiempo promedio por nivel</h3>
+          <ul>
+            {% for nivel, promedio in estadisticas.tiempo_por_nivel %}
+              <li>{{ nivel }} · {% if promedio is None %}Sin partidas{% else %}{{ promedio }} s{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Completa una partida para ver tus estadísticas.</p>
+        {% endif %}
+        <p><a href="{% url 'historial' %}">Ver mi historial</a> · <a href="{% url 'clasificacion' %}">Ver clasificación</a></p>
       {% endblock %}
     </section>
   </div>
