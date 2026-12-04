@@ -205,3 +205,15 @@ Dimas Hernández incorporó el historial privado filtrable y paginado, las consu
 - `/clasificacion/?nivel=normal` acepta el filtro definido en el contrato. El filtro `dificultad` sigue disponible para los enlaces existentes.
 
 Para la próxima integración, probar el recorrido Inicio → Jugar → Resultado → Historial → Perfil, y comprobar que una victoria aparece en la clasificación del nivel correspondiente. Registrar las verificaciones y el punto de partida del siguiente integrante en esta bitácora.
+
+## Calidad, pruebas y evidencias (paquete 07, Edith Palencia)
+
+- Se añadió `api/juego/tests_calidad.py` con 31 pruebas que refuerzan `juego/tests.py` sin modificarlo: B1-B6, C03, C05-C10, C14, privacidad de minas, CSRF y logout por POST.
+- `docs/pruebas.md` contiene la matriz C01-C17 y B1-B6 con responsables, estados, hallazgos y la relación entre casos y pruebas. `docs/bitacora_ia.md` es la bitácora de IA. `docs/evidencias/` trae `recolectar_infra.sh` y `carga.sh`.
+- Verificación: las 8 pruebas del motor se ejecutaron con una simulación de Django. Las 23 pruebas de vistas requieren PostgreSQL y deben ejecutarse con `docker compose exec api python manage.py test juego.tests_calidad -v 2`.
+- Hallazgo: `finalizar_partida` trunca el puntaje con `int()` y `calcular_puntaje_oficial` usa `round()`; difieren con multiplicador 1.5 y segundos restantes impares (103 s: 1663 y 1664). La prueba correspondiente está marcada `@expectedFailure` hasta que el equipo unifique el redondeo.
+- Pendiente: ejecutar la suite en el contenedor, guardar las evidencias en `docs/evidencias/` y completar la columna "Obtenido" de la matriz. Siguiente colaborador: empezar por `docs/pruebas.md`, sección 3.
+
+### Bitácora de IA
+
+- Claude asistió en la matriz de pruebas, las pruebas automatizadas y los scripts de evidencias; cada prueba se contrastó con `views.py` y `services/minas.py`.
