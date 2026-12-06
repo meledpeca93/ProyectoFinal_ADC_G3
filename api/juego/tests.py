@@ -462,7 +462,7 @@ class ResultadoPartidaTests(TestCase):
         self.assertEqual(len(reanudada["tablero"]), 12)
 
         nueva = self.client.post(
-            url, {"nivel": "FACIL", "reemplazar": True}, content_type="application/json",
+            url, {"nivel": "FACIL", "reemplazar": True, "partida_actual_id": primera["partida_id"]}, content_type="application/json",
         ).json()
         self.assertNotEqual(nueva["partida_id"], primera["partida_id"])
         self.assertEqual(Partida.objects.get(pk=primera["partida_id"]).estado, "ABANDONADA")

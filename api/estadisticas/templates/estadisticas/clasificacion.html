@@ -2,88 +2,284 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block content %}
+{% block title %}Clasificación global | Buscaminas{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800&display=swap">
 <link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}">
+{% endblock %}
+
+{% block content %}
 
 <div class="clasificacion-container">
 
-    <header class="clasificacion-header">
+    <!-- NAVEGACIÓN PRINCIPAL -->
+        {% include "juego/inicio_iconos.html" %}
+
+    <header class="clasificacion-nav">
+        <a class="clasificacion-brand" href="{% url 'inicio' %}">
+            <img class="estadisticas-logo"
+                 src="{% static 'img/resultados/logo-mina.svg' %}"
+                 width="56" height="56" alt="">
+            <span>
+                <strong>BUSCAMINAS</strong>
+                <small>Proyecto 3 · Arquitectura de Computadoras</small>
+            </span>
+        </a>
+
+        <nav aria-label="Navegación principal">
+
+            <a href="{% url 'inicio' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-house"/></svg>
+                <span>Inicio</span>
+            </a>
+
+            <a href="{% url 'instrucciones' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-circle-help"/></svg>
+                <span>Cómo jugar</span>
+            </a>
+
+            <a class="nav-active" aria-current="page" href="{% url 'clasificacion' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-trophy"/></svg>
+                <span>Clasificación</span>
+            </a>
+
+            <a  href="{% url 'historial' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-chart-no-axes-column"/></svg>
+                <span>Historial y estadísticas</span>
+            </a>
+
+            <a href="{% url 'perfil' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-user-round"/></svg>
+                <span>Mi perfil</span>
+            </a>
+
+        </nav>
+    </header>
+
+    <!-- ENCABEZADO -->
+    <div class="clasificacion-header">
         <div>
-            <h1>Clasificación global</h1>
+            <h1>🏆 Clasificación global</h1>
             <p>Los 10 mejores jugadores de Buscaminas por dificultad.</p>
         </div>
 
-        <a href="{% url 'inicio' %}" class="btn-volver">Volver al inicio</a>
-    </header>
+        <a href="{% url 'inicio' %}" class="btn-volver">
+            Volver al inicio
+        </a>
+    </div>
 
-    <!-- SELECTOR DE DIFICULTAD -->
-    <section class="selector-dificultad">
-        <h2>Seleccionar dificultad</h2>
+    <div class="clasificacion-dashboard">
 
-        <form method="get">
-            <select name="dificultad" onchange="this.form.submit()">
-                <option value="FACIL" {% if dificultad_actual == "FACIL" %}selected{% endif %}>Fácil</option>
-                <option value="NORMAL" {% if dificultad_actual == "NORMAL" %}selected{% endif %}>Normal</option>
-                <option value="DIFICIL" {% if dificultad_actual == "DIFICIL" %}selected{% endif %}>Difícil</option>
-            </select>
-        </form>
-    </section>
+        <!-- SELECTOR DE DIFICULTAD -->
+        <section class="selector-dificultad panel">
 
-    <!-- TABLA DE CLASIFICACIÓN -->
-    <section class="tabla-clasificacion">
-        <h2>Top 10 jugadores</h2>
+            <h2 class="panel-title">Seleccionar dificultad</h2>
 
-        <div class="tabla-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Posición</th>
-                        <th>Jugador</th>
-                        <th>Puntaje</th>
-                        <th>Duración</th>
-                        <th>Fecha</th>
-                    </tr>
-                </thead>
+            <form method="get" class="dificultades-form">
 
-                <tbody>
-                    {% for partida in resultados %}
-                    <tr>
-                        <td>
-                            {% if forloop.counter == 1 %}
-                                🥇 1
-                            {% elif forloop.counter == 2 %}
-                                🥈 2
-                            {% elif forloop.counter == 3 %}
-                                🥉 3
-                            {% else %}
-                                {{ forloop.counter }}
-                            {% endif %}
-                        </td>
+                <button type="submit"
+                        name="dificultad"
+                        value="FACIL"
+                        class="nivel facil {% if dificultad_actual == 'FACIL' %}nivel-activo{% endif %}"
+                        aria-pressed="{% if dificultad_actual == 'FACIL' %}true{% else %}false{% endif %}">
+                    Fácil
+                </button>
 
-                        <td>
-                            {% if partida.usuario.perfil_jugador.alias %}
-                                {{ partida.usuario.perfil_jugador.alias }}
-                            {% else %}
-                                {{ partida.usuario.username }}
-                            {% endif %}
-                        </td>
+                <button type="submit"
+                        name="dificultad"
+                        value="NORMAL"
+                        class="nivel normal {% if dificultad_actual == 'NORMAL' %}nivel-activo{% endif %}"
+                        aria-pressed="{% if dificultad_actual == 'NORMAL' %}true{% else %}false{% endif %}">
+                    Normal
+                </button>
 
-                        <td>{{ partida.puntaje }} puntos</td>
-                        <td>{{ partida.duracion_segundos }} segundos</td>
-                        <td>{{ partida.fin_servidor|date:"d/m/Y H:i" }}</td>
-                    </tr>
+                <button type="submit"
+                        name="dificultad"
+                        value="DIFICIL"
+                        class="nivel dificil {% if dificultad_actual == 'DIFICIL' %}nivel-activo{% endif %}"
+                        aria-pressed="{% if dificultad_actual == 'DIFICIL' %}true{% else %}false{% endif %}">
+                    Difícil
+                </button>
 
-                    {% empty %}
-                    <tr>
-                        <td colspan="5">
-                            Todavía no hay resultados para esta dificultad.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
+            </form>
+
+        </section>
+
+        <!-- PODIO DE LOS TRES MEJORES -->
+        <section class="podio-grid" aria-label="Primeros tres puestos">
+
+            <article class="podio-card segundo">
+                <span class="medalla">🥈</span>
+                <h2>Segundo puesto</h2>
+
+                {% with partida=resultados.1 %}
+                    {% if partida %}
+                        <h3>{{ partida.usuario.perfil_jugador.alias|default:partida.usuario.username }}</h3>
+                        <strong>{{ partida.puntaje }} puntos</strong>
+                        <p>Duración: {{ partida.duracion_segundos }} s</p>
+                    {% else %}
+                        <h3>Sin resultados</h3>
+                        <p>Puesto disponible</p>
+                    {% endif %}
+                {% endwith %}
+            </article>
+
+            <article class="podio-card primero">
+                <span class="medalla">🥇</span>
+                <h2>Primer puesto</h2>
+
+                {% with partida=resultados.0 %}
+                    {% if partida %}
+                        <h3>{{ partida.usuario.perfil_jugador.alias|default:partida.usuario.username }}</h3>
+                        <strong>{{ partida.puntaje }} puntos</strong>
+                        <p>Duración: {{ partida.duracion_segundos }} s</p>
+                    {% else %}
+                        <h3>Sin resultados</h3>
+                        <p>Puesto disponible</p>
+                    {% endif %}
+                {% endwith %}
+            </article>
+
+            <article class="podio-card tercero">
+                <span class="medalla">🥉</span>
+                <h2>Tercer puesto</h2>
+
+                {% with partida=resultados.2 %}
+                    {% if partida %}
+                        <h3>{{ partida.usuario.perfil_jugador.alias|default:partida.usuario.username }}</h3>
+                        <strong>{{ partida.puntaje }} puntos</strong>
+                        <p>Duración: {{ partida.duracion_segundos }} s</p>
+                    {% else %}
+                        <h3>Sin resultados</h3>
+                        <p>Puesto disponible</p>
+                    {% endif %}
+                {% endwith %}
+            </article>
+
+        </section>
+
+        <!-- TABLA DE CLASIFICACIÓN -->
+        <section class="tabla-clasificacion panel">
+
+            <h2 class="panel-title">🏆 Top 10 jugadores</h2>
+
+            <div class="tabla-contenido">
+
+                <div class="tabla-responsive"
+                     tabindex="0"
+                     role="region"
+                     aria-label="Tabla de clasificación global">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Posición</th>
+                                <th scope="col">Jugador</th>
+                                <th scope="col">Puntaje</th>
+                                <th scope="col">Duración</th>
+                                <th scope="col">Fecha</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for partida in resultados %}
+
+                            <tr class="puesto-{{ forloop.counter }}">
+
+                                <td>
+                                    <span class="posicion">
+                                        {% if forloop.counter == 1 %}
+                                            🥇 1
+                                        {% elif forloop.counter == 2 %}
+                                            🥈 2
+                                        {% elif forloop.counter == 3 %}
+                                            🥉 3
+                                        {% else %}
+                                            {{ forloop.counter }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {% if partida.usuario.perfil_jugador.alias %}
+                                        {{ partida.usuario.perfil_jugador.alias }}
+                                    {% else %}
+                                        {{ partida.usuario.username }}
+                                    {% endif %}
+                                </td>
+
+                                <td class="puntaje">
+                                    {{ partida.puntaje }} puntos
+                                </td>
+
+                                <td>
+                                    {{ partida.duracion_segundos }} s
+                                </td>
+
+                                <td>
+                                    {{ partida.fin_servidor|date:"d/m/Y H:i" }}
+                                </td>
+
+                            </tr>
+
+                            {% empty %}
+
+                            <tr>
+                                <td colspan="5" class="sin-resultados">
+                                    <span class="trofeo-vacio">🏆</span>
+                                    <strong>Todavía no hay resultados para esta dificultad.</strong>
+                                    <p>Gana una partida para competir en la clasificación.</p>
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- REGLAS DE CLASIFICACIÓN -->
+        <aside class="reglas-clasificacion panel">
+
+            <h2 class="panel-title">ⓘ Reglas de clasificación</h2>
+
+            <div class="reglas-contenido">
+
+                <p>Solo se consideran partidas ganadas y el mejor resultado de cada jugador por dificultad.</p>
+
+                <h3>Criterios de orden y desempate</h3>
+
+                <ol>
+                    <li>Mayor puntuación.</li>
+                    <li>Menor duración.</li>
+                    <li>Fecha de finalización más antigua.</li>
+                </ol>
+
+                <p>La clasificación muestra un máximo de 10 jugadores por dificultad.</p>
+
+                <a class="btn-jugar" href="{% url 'inicio' %}">
+                    Ir al inicio para jugar
+                </a>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="clasificacion-footer">
+        Buscaminas · Grupo 3 · Arquitectura de Computadoras
+    </footer>
 
 </div>
+
 {% endblock %}

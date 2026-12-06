@@ -1,5 +1,32 @@
+# Credenciales
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
+venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos generados
 staticfiles/
+node_modules/
+*.log
+*.sqlite3
+
+# Respaldos locales
+respaldo_antes_cabecera/
+respaldo_visual/
+respaldo_*/
+*.dump
+*.bak
+*.zip
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini

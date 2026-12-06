@@ -13,6 +13,7 @@
   const placeholder = "00000000-0000-0000-0000-000000000000";
   const urls = {
     nueva: root.dataset.nuevaUrl,
+    activa: root.dataset.activaUrl,
     estado: root.dataset.estadoUrl,
     accion: root.dataset.accionUrl,
     abandonar: root.dataset.abandonarUrl
@@ -47,29 +48,103 @@
     message.textContent = text;
     message.dataset.kind = kind;
   }
+  const REQUEST_TIMEOUT_MS = 10000;
+
   async function request(url, options = {}) {
     const headers = { "Accept": "application/json", ...(options.headers || {}) };
+
     if (options.method && options.method !== "GET") {
       headers["Content-Type"] = "application/json";
       if (csrf) headers["X-CSRFToken"] = csrf;
     }
-    const response = await fetch(url, { credentials: "same-origin", ...options, headers });
-    let data;
-    try { data = await response.json(); } catch (_) { data = {}; }
-    if (!response.ok || response.redirected) {
-      const error = new Error(data.error || `Error del servidor (${response.status})`);
-      error.status = response.status;
-      error.data = data;
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      REQUEST_TIMEOUT_MS
+    );
+
+    try {
+      const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers,
+        signal: controller.signal
+      });
+
+      let data;
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+
+        if (response.ok && !response.redirected) {
+          throw new Error("Respuesta invalida del servidor.");
+        }
+
+        data = {};
+      }
+
+      if (!response.ok || response.redirected) {
+        const error = new Error(
+          data?.error || `Error del servidor (${response.status})`
+        );
+        error.status = response.status;
+        error.data = data;
+        throw error;
+      }
+
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Respuesta invalida del servidor.");
+      }
+
+      return { data, status: response.status };
+
+    } catch (error) {
+      if (controller.signal.aborted) {
+        const timeoutError = new Error(
+          "El servidor tarda demasiado en responder. Se intentara recuperar la conexion."
+        );
+        timeoutError.code = "REQUEST_TIMEOUT";
+        throw timeoutError;
+      }
+
       throw error;
+
+    } finally {
+      window.clearTimeout(timeout);
     }
-    return { data, status: response.status };
   }
-  function saveSession() {
-    if (!state?.partida_id) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ id: state.partida_id, nivel: state.dificultad || selectedLevel })); } catch (_) { /* almacenamiento opcional */ }
+  function saveSession(autorizarCambio = false) {
+    if (!state?.partida_id || state.estado !== "EN_CURSO") return;
+    try {
+      const guardada = JSON.parse(
+        localStorage.getItem(storageKey) || "null"
+      );
+
+      if (!autorizarCambio && guardada?.id && guardada.id !== state.partida_id) {
+        return;
+      }
+
+      localStorage.setItem(storageKey, JSON.stringify({
+        id: state.partida_id,
+        nivel: state.dificultad || selectedLevel
+      }));
+    } catch (_) { /* almacenamiento opcional */ }
   }
-  function clearSession() {
-    try { localStorage.removeItem(storageKey); } catch (_) { /* almacenamiento opcional */ }
+  function clearSession(partidaId = state?.partida_id) {
+    if (!partidaId) return;
+
+    try {
+      const guardada = JSON.parse(
+        localStorage.getItem(storageKey) || "null"
+      );
+
+      if (guardada?.id === partidaId) {
+        localStorage.removeItem(storageKey);
+      }
+    } catch (_) { /* almacenamiento opcional */ }
   }
   function stopPolling() {
     if (pollHandle) window.clearInterval(pollHandle);
@@ -97,6 +172,8 @@
       window.bmAudio?.play(state.estado === "GANADA" ? "victoria" : "derrota");
     }
   }
+  let lastBoardSignature = null;
+
   function render() {
     if (!state) return;
     audioEstado();
@@ -121,6 +198,16 @@
     $("bmStatus").textContent = state.estado || "EN_CURSO";
     board.style.setProperty("--bm-cols", cols);
     board.setAttribute("aria-label", `Tablero ${rows} por ${cols}`);
+    const boardSignature = JSON.stringify([
+      state.partida_id,
+      state.estado,
+      rows,
+      cols,
+      matrix
+    ]);
+
+    // Conservar las casillas cuando solo cambia el temporizador.
+    if (lastBoardSignature !== boardSignature) {
     const restoreFocus = board.contains(document.activeElement);
     focusedIndex = Math.min(focusedIndex, rows * cols - 1);
     board.replaceChildren();
@@ -154,6 +241,9 @@
     }));
 
     if (restoreFocus && !isFinished()) board.children[focusedIndex]?.focus({ preventScroll: true });
+
+    lastBoardSignature = boardSignature;
+    }
 
     document.querySelectorAll("[data-level]").forEach(button => {
       const active = (button.dataset.level || "").toUpperCase() === (state.dificultad || selectedLevel).toUpperCase();
@@ -189,74 +279,269 @@
   function resultMessage(status) {
     return ({ GANADA: "¡Felicidades! Has ganado la partida.", PERDIDA: "Has encontrado una mina. Fin de la partida.", TIEMPO_AGOTADO: "Se agotó el tiempo de la partida.", ABANDONADA: "Has abandonado la partida." })[status] || "La partida ha finalizado.";
   }
-  async function createGame(level = selectedLevel, replace = false) {
+  async function createGame(level = selectedLevel, replace = false, partidaAutorizada = null) {
+    if (replace && (!partidaAutorizada || state?.partida_id !== partidaAutorizada || isFinished())) return;
     if (busy || resultTimer !== null) return;
     busy = true;
     stopPolling();
+
+    if (pendingSync) {
+      try { await pendingSync; } catch (_) {}
+    }
+
+    if (resultTimer !== null || (replace && (requiereSincronizacion || state?.partida_id !== partidaAutorizada || isFinished()))) {
+      busy = false;
+      renderIfReady();
+      if (!isFinished()) startPolling();
+      return;
+    }
+
+    const nivelAnterior = selectedLevel;
     selectedLevel = levels[level] ? level : "NORMAL";
     say("Preparando la partida…");
     try {
       const { data } = await request(urls.nueva, {
         method: "POST",
-        body: JSON.stringify({ nivel: selectedLevel, reemplazar: replace }),
+        body: JSON.stringify({
+          nivel: selectedLevel,
+          reemplazar: replace,
+          partida_actual_id: replace ? partidaAutorizada : null
+        }),
       });
       state = data;
       selectedLevel = data.dificultad;
       flagMode = false;
       focusedIndex = 0;
-      saveSession();
+      saveSession(true);
+      marcarConexionRecuperada();
       say("Partida en curso. El primer descubrimiento es seguro.");
     } catch (error) {
+      selectedLevel = state?.dificultad || nivelAnterior;
+
+      if (!error.status || error.status === 409 || error.status >= 500) {
+        requiereSincronizacion = true;
+        recuperacionCreacion = true;
+        stopPolling();
+        programarReintentoRecuperacion();
+      }
+
       say(error.message, "error");
     } finally {
       busy = false;
       renderIfReady();
-      if (!isFinished()) startPolling();
+      if (!isFinished() && !recuperacionCreacion) startPolling();
     }
   }
+  function controlesBloqueados() {
+    return busy ||
+      recuperacionPendiente !== null ||
+      reintentoRecuperacion !== null ||
+      resultTimer !== null ||
+      (Boolean(state) && requiereSincronizacion);
+  }
+
   function renderIfReady() {
     if (state) render();
-    $("bmNewGame").disabled = busy || resultTimer !== null;
+
+    const bloqueados = controlesBloqueados();
+
+    $("bmNewGame").disabled = bloqueados;
+    $("bmAbandon").disabled = bloqueados || isFinished();
+    $("bmFlagMode").disabled = bloqueados || isFinished();
+
+    document.querySelectorAll("[data-level]").forEach(button => {
+      button.disabled = bloqueados;
+    });
   }
+  async function confirmarCambioDificultad(nivel) {
+    if (!state?.partida_id || busy || isFinished()) return;
+
+    const partidaActual = state.partida_id;
+
+    const confirmado = await confirmarAccion(
+      "¿Cambiar dificultad?",
+      "Tienes una partida en curso. Si cambias la dificultad, perderás el progreso actual.",
+      "Cambiar dificultad"
+    );
+
+    if (!confirmado) return;
+
+    if (busy || isFinished() || state?.partida_id !== partidaActual) return;
+
+    await createGame(nivel, true, partidaActual);
+  }
+
+  let recuperacionPendiente = null;
+  let recuperacionCreacion = false;
+  let reintentoRecuperacion = null;
+  const INTERVALO_RECUPERACION_MS = 3000;
+
+  function cancelarReintentoRecuperacion() {
+    if (reintentoRecuperacion !== null) {
+      window.clearTimeout(reintentoRecuperacion);
+      reintentoRecuperacion = null;
+    }
+  }
+
+  function programarReintentoRecuperacion() {
+    if (reintentoRecuperacion !== null) return;
+
+    reintentoRecuperacion = window.setTimeout(() => {
+      reintentoRecuperacion = null;
+
+      if (busy || recuperacionPendiente) {
+        programarReintentoRecuperacion();
+        return;
+      }
+
+      if ((!state || recuperacionCreacion) && resultTimer === null) {
+        restoreOrCreate();
+      }
+    }, INTERVALO_RECUPERACION_MS);
+  }
+
   async function restoreOrCreate() {
+    if (recuperacionPendiente) return recuperacionPendiente;
     if (busy || resultTimer !== null) return;
+
+    cancelarReintentoRecuperacion();
+    recuperacionPendiente = recuperarPartidaInicial();
+    renderIfReady();
+
+    try {
+      await recuperacionPendiente;
+    } finally {
+      recuperacionPendiente = null;
+      renderIfReady();
+    }
+  }
+
+  async function recuperarPartidaInicial() {
+    if (busy || resultTimer !== null) return;
+
     const navigation = performance.getEntriesByType("navigation")[0]?.type;
-    const revisita = navigation === "back_forward" || navigation === "reload" || history.state?.bmVisited === true;
-    const explicitLevel = new URLSearchParams(location.search).has("nivel") && !revisita;
+    const revisita = navigation === "back_forward" ||
+      navigation === "reload" ||
+      history.state?.bmVisited === true;
+
+    const recuperarCreacion = recuperacionCreacion;
+
+    const explicitLevel = new URLSearchParams(location.search).has("nivel") &&
+      !revisita && !recuperarCreacion;
+
     history.replaceState({ ...history.state, bmVisited: true }, "");
+
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (_) {}
-    selectedLevel = initialLevel;
-    if (saved?.id) {
-      try {
-        const { data } = await request(endpoint(urls.estado, saved.id), { method: "GET" });
-        if (data.estado === "EN_CURSO") {
-          state = data;
-          selectedLevel = String(data.dificultad).toUpperCase();
-          if (explicitLevel && selectedLevel !== initialLevel) {
-            await createGame(initialLevel, true);
-          } else {
-            saveSession(); render(); startPolling();
-          }
-          return;
+
+    try {
+      saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    } catch (_) {}
+
+    const partidaAnterior = state?.partida_id || saved?.id;
+
+    try {
+      const { data } = await request(urls.activa, {
+        method: "GET",
+        cache: "no-store"
+      });
+
+      if (data.estado === "EN_CURSO" && data.partida_id) {
+        if (state?.partida_id !== data.partida_id) {
+          flagMode = false;
+          focusedIndex = 0;
         }
-        clearSession();
-      } catch (error) {
-        if (error.status !== 404) { say(error.message, "error"); return; }
-        clearSession();
+
+        state = data;
+        selectedLevel = String(data.dificultad).toUpperCase();
+
+        saveSession(true);
+        recuperacionCreacion = false;
+        cancelarReintentoRecuperacion();
+        marcarConexionRecuperada();
+
+        render();
+        startPolling();
+
+        say("Partida recuperada y sincronizada.");
+
+        if (explicitLevel && selectedLevel !== initialLevel) {
+          await confirmarCambioDificultad(initialLevel);
+        }
+
+        return;
+      }
+
+      if (data.partida_activa !== false) {
+        throw new Error("Respuesta invalida de recuperacion.");
+      }
+
+      if (partidaAnterior) {
+        try {
+          const { data: anterior } = await request(
+            endpoint(urls.estado, partidaAnterior),
+            { method: "GET", cache: "no-store" }
+          );
+
+          if (anterior.estado === "EN_CURSO") {
+            state = anterior;
+            selectedLevel = String(anterior.dificultad).toUpperCase();
+            saveSession();
+            recuperacionCreacion = false;
+            marcarConexionRecuperada();
+            render();
+            startPolling();
+            return;
+          }
+
+          if (anterior.resultado_url &&
+              (recuperarCreacion || anterior.estado === "TIEMPO_AGOTADO")) {
+            state = anterior;
+            selectedLevel = String(anterior.dificultad).toUpperCase();
+            recuperacionCreacion = false;
+            marcarConexionRecuperada();
+            clearSession(partidaAnterior);
+            render();
+            return;
+          }
+        } catch (error) {
+          if (error.status !== 404) throw error;
+        }
+
+        clearSession(partidaAnterior);
+      }
+
+      state = null;
+      selectedLevel = initialLevel;
+      recuperacionCreacion = false;
+      cancelarReintentoRecuperacion();
+      marcarConexionRecuperada();
+
+      if (revisita || recuperarCreacion) {
+        board.replaceChildren();
+        lastBoardSignature = null;
+        say("No hay una partida activa. Pulsa Nueva partida para comenzar.");
+        return;
+      }
+
+      await createGame(initialLevel, false);
+
+      if (!recuperacionCreacion &&
+          explicitLevel &&
+          state?.estado === "EN_CURSO" &&
+          String(state.dificultad).toUpperCase() !== initialLevel) {
+        await confirmarCambioDificultad(initialLevel);
+      }
+
+    } catch (error) {
+      if (!error.status || error.status >= 500) {
+        marcarConexionPerdida();
+        programarReintentoRecuperacion();
+      } else {
+        say(error.message, "error");
       }
     }
-    state = null;
-    if (revisita) {
-      say("No hay una partida guardada. Pulsa Nueva partida para comenzar.");
-      $("bmNewGame").disabled = false;
-      return;
-    }
-    await createGame(initialLevel, false);
-    if (explicitLevel && state?.estado === "EN_CURSO" && String(state.dificultad).toUpperCase() !== initialLevel) {
-      await createGame(initialLevel, true);
-    }
   }
+
   async function refreshState(silent = false) {
     if (!state?.partida_id) return;
     try {
@@ -268,15 +553,68 @@
       throw error;
     }
   }
-  async function syncState() {
-    if (busy || isFinished()) return;
-    busy = true;
-    try { await refreshState(true); }
-    catch (_) { say("Se perdió la conexión. El reloj sigue en el servidor.", "error"); }
-    finally { busy = false; renderIfReady(); }
+  let pendingSync = null;
+  let requiereSincronizacion = false;
+
+  function marcarConexionPerdida() {
+    requiereSincronizacion = true;
+    say(
+      "Se perdió la conexión. El reloj sigue en el servidor.",
+      "error"
+    );
   }
+
+  function marcarConexionRecuperada() {
+    const recuperada = requiereSincronizacion;
+    requiereSincronizacion = false;
+
+    if (recuperada && state?.estado === "EN_CURSO") {
+      say("Conexión restablecida. Partida sincronizada.");
+    }
+  }
+
+  async function syncState() {
+    if (busy || pendingSync || recuperacionCreacion || recuperacionPendiente || isFinished()) return;
+
+    pendingSync = refreshState(true);
+
+    try {
+      await pendingSync;
+      marcarConexionRecuperada();
+    } catch (_) {
+      marcarConexionPerdida();
+    } finally {
+      pendingSync = null;
+      renderIfReady();
+    }
+  }
+
   async function performAction(f, c, type) {
+    const partidaSolicitada = state?.partida_id;
+
+    if (pendingSync) {
+      try {
+        await pendingSync;
+      } catch (_) {
+        return;
+      }
+    }
+
+    if (recuperacionPendiente !== null || recuperacionCreacion) return;
+    if (state?.partida_id !== partidaSolicitada) return;
     if (!state?.partida_id || busy || isFinished()) return;
+
+    // No aceptar movimientos sobre un estado desactualizado.
+    if (requiereSincronizacion) {
+      say(
+        "Esperando sincronizacion con el servidor. Intenta nuevamente.",
+        "error"
+      );
+
+      await syncState();
+      return;
+    }
+
     const row = state.tablero?.[f];
     const current = row?.[c];
     if (type === "DESCUBRIR" && current !== null && current !== undefined) return;
@@ -286,7 +624,7 @@
     const payload = { numero: number, tipo: type, f, c };
     const antes = state.tablero.flat().filter(v => typeof v === "number" && v >= 0).length;
     try {
-      // El mismo número y payload se conservan si hay un fallo de red: el endpoint es idempotente.
+      // Ante un fallo se consulta el estado oficial antes de permitir otra jugada.
       const { data } = await request(endpoint(urls.accion, state.partida_id), { method: "POST", body: JSON.stringify(payload) });
       state = { ...state, ...data };
       const despues = state.tablero.flat().filter(v => typeof v === "number" && v >= 0).length;
@@ -297,11 +635,36 @@
       if (state.estado === "EN_CURSO") say(type === "BANDERA" ? "Bandera actualizada." : "Casilla descubierta.");
     } catch (error) {
       say(error.message || "No se pudo registrar el movimiento.", "error");
+
       if (!error.status || error.status === 409 || error.status >= 500) {
-        // Reconciliar con el servidor antes de aceptar otra jugada.
-        try { await refreshState(true); } catch (_) { /* se conserva la sesión para reintentar */ }
+
+        // El servidor pudo aceptar el movimiento sin que llegara la respuesta.
+        requiereSincronizacion = true;
+
+        say(
+          "Verificando el movimiento con el servidor...",
+          "error"
+        );
+
+        try {
+          await refreshState(true);
+          marcarConexionRecuperada();
+
+          if (state?.estado === "EN_CURSO") {
+            say(
+              "Partida sincronizada. Verifica el tablero antes de continuar."
+            );
+          }
+
+        } catch (_) {
+          marcarConexionPerdida();
+        }
       }
-    } finally { busy = false; renderIfReady(); }
+
+    } finally {
+      busy = false;
+      renderIfReady();
+    }
   }
 
 function confirmarAccion(titulo, mensaje, textoBoton) {
@@ -329,14 +692,25 @@ function confirmarAccion(titulo, mensaje, textoBoton) {
 }
 
   async function abandonGame() {
-    if (!state?.partida_id || busy || isFinished()) return;
+    if (!state?.partida_id || controlesBloqueados() || isFinished()) return;
+    const partidaAbandono = state.partida_id;
       if (!(await confirmarAccion(
         "¿Abandonar partida?",
         "La partida actual finalizará y perderás tu progreso.",
         "Abandonar"
     ))) return;
+
+    if (busy || isFinished() || state?.partida_id !== partidaAbandono) return;
+
     busy = true;
+
     try {
+      if (pendingSync) {
+        try { await pendingSync; } catch (_) {}
+      }
+
+      if (requiereSincronizacion || isFinished() || state?.partida_id !== partidaAbandono) return;
+
       const { data } = await request(endpoint(urls.abandonar, state.partida_id), { method: "POST", body: "{}" });
       state = { ...state, ...data }; clearSession(); render();
     } catch (error) { say(error.message, "error"); }
@@ -402,28 +776,47 @@ function confirmarAccion(titulo, mensaje, textoBoton) {
 document.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", async () => {
     const level = (button.dataset.level || "").toUpperCase();
 
-    if (level && level !== selectedLevel && await confirmarAccion(
-        "¿Cambiar dificultad?",
-        "Tu partida actual finalizará y comenzará una nueva con la dificultad seleccionada.",
-        "Cambiar nivel"
-    )) {
-        createGame(level, true);
+    if (!level || !levels[level] || level === selectedLevel || controlesBloqueados()) return;
+
+    if (!state) {
+        await createGame(level, false);
+        return;
     }
+
+    await confirmarCambioDificultad(level);
 }));
 
 $("bmNewGame").addEventListener("click", async () => {
-    if (!state || await confirmarAccion(
+    if (controlesBloqueados()) return;
+
+    if (!state) {
+        await createGame(selectedLevel, false);
+        return;
+    }
+
+    if (isFinished()) return;
+
+    const partidaActual = state.partida_id;
+
+    if (await confirmarAccion(
         "¿Nueva partida?",
         "Se cerrará la partida actual y comenzarás desde cero.",
         "Nueva partida"
     )) {
-        createGame(selectedLevel, true);
+        if (busy || isFinished() || state?.partida_id !== partidaActual) return;
+
+        await createGame(selectedLevel, true, partidaActual);
     }
 });
   $("bmFlagMode").addEventListener("click", toggleFlagMode);
   $("bmAbandon").addEventListener("click", abandonGame);
   window.addEventListener("pageshow", event => { if (event.persisted) { window.location.reload(); } });
-  window.addEventListener("online", () => { if (state?.partida_id) syncState();
-    else restoreOrCreate(); });
+  window.addEventListener("online", () => {
+    if (recuperacionCreacion || !state?.partida_id) {
+      restoreOrCreate();
+    } else {
+      syncState();
+    }
+  });
   restoreOrCreate();
 })();

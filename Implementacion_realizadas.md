@@ -205,3 +205,77 @@ Dimas Hernández incorporó el historial privado filtrable y paginado, las consu
 - `/clasificacion/?nivel=normal` acepta el filtro definido en el contrato. El filtro `dificultad` sigue disponible para los enlaces existentes.
 
 Para la próxima integración, probar el recorrido Inicio → Jugar → Resultado → Historial → Perfil, y comprobar que una victoria aparece en la clasificación del nivel correspondiente. Registrar las verificaciones y el punto de partida del siguiente integrante en esta bitácora.
+
+## Revision final e integracion - Milton Javier Mejia Bardales
+
+Fecha: 05/12/2026.
+
+### Interfaz y experiencia de usuario
+
+- Actualizacion visual del historial y la clasificacion.
+- Unificacion de la cabecera y navegacion.
+- Adaptacion de las pantallas a dispositivos moviles.
+- Filtros, paginacion y estadisticas basadas en datos reales.
+- Conservacion de usuarios, partidas y resultados existentes.
+
+### Mejoras del tablero y del motor
+
+1. Reduccion de reconstrucciones innecesarias del tablero.
+2. Coordinacion entre consultas de estado y acciones del jugador.
+3. Validacion del tiempo oficial antes de persistir movimientos.
+4. Proteccion contra reemplazos de partidas con identificadores obsoletos.
+5. Recuperacion de partidas activas y sincronizacion ante perdida de conexion.
+
+### Verificaciones realizadas
+
+- 56 pruebas automatizadas aprobadas durante la revision inicial.
+- 62 pruebas aprobadas tras reforzar la validacion del tiempo.
+- 67 pruebas aprobadas tras proteger el reemplazo de partidas.
+- Validacion de sintaxis JavaScript.
+- Verificacion de controles tactiles y de escritorio.
+- Verificacion de historial, filtros y clasificacion.
+- Pruebas manuales de desconexion, reconexion y recuperacion.
+- Los tres contenedores se encuentran saludables.
+- Django no reporta problemas en su comprobacion del sistema.
+
+Las pruebas automatizadas utilizaron una base de datos temporal.
+La quinta mejora fue validada parcialmente mediante pruebas manuales.
+No se ejecutaron todos los escenarios extremos de recuperacion.
+
+### Infraestructura y seguridad
+
+- Dependencias Python fijadas en versiones exactas.
+- Eliminacion de secretos predefinidos de .env.example.
+- Ampliacion de las exclusiones de .gitignore.
+- Conservacion de los volumenes persistentes.
+- Verificacion de limites de CPU, RAM y PID.
+- Configuracion Docker Compose validada sin errores.
+
+### Documentacion
+
+- Actualizacion del README principal.
+- Documentacion de instalacion, arquitectura y administracion.
+- Documentacion del procedimiento de respaldo de PostgreSQL.
+
+### Respaldo
+
+Se genero un respaldo local de PostgreSQL en formato personalizado.
+Se verifico su contenido mediante pg_restore -l.
+La restauracion completa en un entorno aislado queda pendiente.
+
+### Bitacora de inteligencia artificial
+
+ChatGPT asistio en la revision del codigo, propuestas de mejora,
+preparacion de comandos PowerShell, pruebas automatizadas,
+diagnostico de errores y actualizacion de la documentacion.
+
+Los cambios fueron aplicados y revisados por el integrante
+responsable en su entorno local.
+
+### Pendientes
+
+- Verificacion final del despliegue publico y HTTPS.
+- Confirmacion de autoria y licencias musicales.
+- Prueba de restauracion del respaldo.
+- Recopilacion de evidencias.
+- Actualizacion del informe tecnico y presentacion final.

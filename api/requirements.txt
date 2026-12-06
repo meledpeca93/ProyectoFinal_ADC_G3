@@ -1,3 +1,8 @@
-Django>=5.2,<5.3
-gunicorn>=23,<24
-psycopg[binary]>=3.2,<4
+asgiref==3.13.0
+Django==5.2.20
+gunicorn==23.0.0
+packaging==26.4
+psycopg==3.3.9
+psycopg-binary==3.3.9
+sqlparse==0.6.1
+typing_extensions==4.16.0
