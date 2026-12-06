@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800&display=swap">
-<link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}?v=1ed242577344">
+<link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}?v=0073b7a29ddc">
 {% endblock %}
 
 {% block content %}
@@ -152,10 +152,12 @@
                     {% if user.is_authenticated %}
                         <div class="mi-emblema">
                             <svg class="laurel" aria-hidden="true"><use href="#ranking-laurel"/></svg>
-                            <strong class="mi-puesto">{% if mi_marca %}#{{ mi_marca.puesto }}{% else %}<span class="sin-puesto">Sin puesto</span>{% endif %}</strong>
+                            <div class="mi-identidad">
+                                <strong class="mi-puesto">{% if mi_marca %}#{{ mi_marca.puesto }}{% else %}<span class="sin-puesto">Sin puesto</span>{% endif %}</strong>
+                                <span class="mi-usuario"><svg class="avatar" aria-hidden="true"><use href="#ranking-avatar"/></svg>{{ user.username }}</span>
+                            </div>
                             <svg class="laurel laurel-derecho" aria-hidden="true"><use href="#ranking-laurel"/></svg>
                         </div>
-                        <span class="mi-usuario"><svg class="avatar" aria-hidden="true"><use href="#ranking-avatar"/></svg>{{ user.username }}</span>
                         <dl>
                             <div><dt><svg class="hm-icon" aria-hidden="true"><use href="#ranking-estrella"/></svg> Mejor puntaje ({{ nivel_actual }})</dt><dd class="puntaje">{% if mi_marca %}{{ mi_marca.partida.puntaje }}{% else %}—{% endif %}</dd></div>
                             <div><dt><svg class="hm-icon" aria-hidden="true"><use href="#ranking-reloj"/></svg> Duración de tu marca</dt><dd>{{ mi_marca.duracion|default:"—" }}</dd></div>
