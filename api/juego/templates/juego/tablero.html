@@ -17,6 +17,7 @@
      data-usuario="{{ request.user.pk }}"
      data-nivel-inicial="{{ nivel_inicial }}"
      data-nueva-url="{% url 'nueva_partida' %}"
+     data-activa-url="{% url 'partida_activa' %}"
      data-estado-url="{% url 'estado_partida' '00000000-0000-0000-0000-000000000000' %}"
      data-accion-url="{% url 'accion_partida' '00000000-0000-0000-0000-000000000000' %}"
      data-abandonar-url="{% url 'abandonar_partida' '00000000-0000-0000-0000-000000000000' %}">
@@ -103,5 +104,5 @@
 
 {% block scripts %}
 <script src="{% static 'juego/js/audio-juego.js' %}?v=audio-2" defer></script>
-<script src="{% static 'juego/js/tablero.js' %}?v=audio-2" defer></script>
+<script src="{% static 'juego/js/tablero.js' %}?v=optimizacion-5" defer></script>
 {% endblock %}

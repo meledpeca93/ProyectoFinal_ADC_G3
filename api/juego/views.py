@@ -543,11 +543,40 @@ def nueva_partida(request):
         .filter(usuario=request.user, estado="EN_CURSO")
         .order_by("-inicio_servidor", "-pk")
     )
+    activas = list(activas)
+    partida_autorizada = datos.get("partida_actual_id")
+
+    if reemplazar:
+        if not isinstance(partida_autorizada, str) or not partida_autorizada:
+            return JsonResponse(
+                {"error": "Identificador de partida requerido"},
+                status=400
+            )
+
+        if (
+            len(activas) != 1
+            or str(activas[0].pk) != partida_autorizada
+        ):
+            return JsonResponse(
+                {"error": "La partida activa ha cambiado. Actualiza el tablero."},
+                status=409
+            )
+
     for activa in activas:
-        if segundos_restantes(activa) == 0:
-            finalizar_partida(activa, "TIEMPO_AGOTADO")
+        instante = timezone.now()
+
+        if segundos_restantes(activa, instante) == 0:
+            finalizar_partida(activa, "TIEMPO_AGOTADO", instante)
+
+            if reemplazar:
+                return JsonResponse(
+                    {"error": "La partida autorizada ya ha finalizado."},
+                    status=409
+                )
+
         elif reemplazar:
-            finalizar_partida(activa, "ABANDONADA")
+            finalizar_partida(activa, "ABANDONADA", instante)
+
         else:
             return JsonResponse(datos_partida_lista(activa))
 
@@ -573,6 +602,35 @@ def nueva_partida(request):
     return JsonResponse(datos_partida_lista(partida))
 
 
+@login_required
+@require_GET
+@transaction.atomic
+def partida_activa(request):
+    get_user_model().objects.select_for_update().values_list(
+        "pk", flat=True
+    ).get(pk=request.user.pk)
+
+    activas = list(
+        Partida.objects.select_for_update()
+        .filter(usuario=request.user, estado="EN_CURSO")
+        .order_by("-inicio_servidor", "-pk")
+    )
+
+    for partida in activas:
+        instante = timezone.now()
+
+        if segundos_restantes(partida, instante) == 0:
+            finalizar_partida(partida, "TIEMPO_AGOTADO", instante)
+        else:
+            respuesta = JsonResponse(datos_partida_lista(partida))
+            respuesta["Cache-Control"] = "no-store"
+            return respuesta
+
+    respuesta = JsonResponse({"partida_activa": False})
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
+
+
 def datos_partida_lista(partida):
     juego = partida.estado_juego
     return {
@@ -584,9 +642,9 @@ def datos_partida_lista(partida):
         "tiempo": partida.limite_segundos,
     }
 
-def segundos_restantes(partida):
+def segundos_restantes(partida, instante=None):
 
-    final = partida.fin_servidor or timezone.now()
+    final = partida.fin_servidor or instante or timezone.now()
 
     duracion = int(
         (final - partida.inicio_servidor).total_seconds()
@@ -595,12 +653,16 @@ def segundos_restantes(partida):
     return max(0, partida.limite_segundos - duracion)
 
 
-def finalizar_partida(partida, estado):
+def finalizar_partida(partida, estado, instante=None):
 
-    partida.estado = estado
-    partida.fin_servidor = timezone.now()
+    partida.fin_servidor = instante or timezone.now()
 
     restantes = segundos_restantes(partida)
+
+    if restantes == 0:
+        estado = "TIEMPO_AGOTADO"
+
+    partida.estado = estado
 
     partida.duracion_segundos = (
         partida.limite_segundos - restantes
@@ -913,6 +975,23 @@ def accion_partida(request, partida_id):
             status=400
         )
 
+    # VALIDAR TIEMPO ANTES DE GUARDAR EL MOVIMIENTO
+
+    instante_movimiento = timezone.now()
+
+    if segundos_restantes(partida, instante_movimiento) == 0:
+        partida.refresh_from_db()
+        finalizar_partida(
+            partida,
+            "TIEMPO_AGOTADO",
+            instante_movimiento
+        )
+
+        return JsonResponse(
+            estado_publico(partida),
+            status=409
+        )
+
     # GUARDAR CAMBIOS
 
     juego["descubiertas"] = [
@@ -927,7 +1006,11 @@ def accion_partida(request, partida_id):
     partida.movimientos += 1
 
     if estado_final:
-        finalizar_partida(partida, estado_final)
+        finalizar_partida(
+            partida,
+            estado_final,
+            instante_movimiento
+        )
     else:
         partida.save()
 

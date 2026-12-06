@@ -1362,3 +1362,28 @@ main:has(> .resultado) {
     display: none;
   }
 }
+
+/* MENU_RESULTADO_INTERACTIVO */
+
+.resultado__seccion-activa {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0, 217, 255, 0.35);
+}
+
+#desenlace,
+#resumen,
+#logros,
+#comparativa {
+    scroll-margin-top: 20px;
+}
+
+.resultado__lateral-check {
+    flex-shrink: 0;
+}
+
+.resultado__lateral a:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: -3px;
+}

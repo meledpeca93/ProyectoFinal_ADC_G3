@@ -1,12 +1,60 @@
 
 {% extends "base.html" %}
-{% load static %}
+{% load static l10n %}
 
-{% block content %}
+{% block title %}Historial y estadísticas | Buscaminas{% endblock %}
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800&display=swap">
 <link rel="stylesheet" href="{% static 'estadisticas/css/historial.css' %}">
+{% endblock %}
+{% block content %}
 
 <div class="historial-container">
 
+        {% include "juego/inicio_iconos.html" %}
+
+    <header class="historial-nav">
+        <a class="historial-brand" href="{% url 'inicio' %}">
+            <img class="estadisticas-logo"
+                 src="{% static 'img/resultados/logo-mina.svg' %}"
+                 width="56" height="56" alt="">
+            <span>
+                <strong>BUSCAMINAS</strong>
+                <small>Proyecto 3 · Arquitectura de Computadoras</small>
+            </span>
+        </a>
+
+        <nav aria-label="Navegación principal">
+
+            <a href="{% url 'inicio' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-house"/></svg>
+                <span>Inicio</span>
+            </a>
+
+            <a href="{% url 'instrucciones' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-circle-help"/></svg>
+                <span>Cómo jugar</span>
+            </a>
+
+            <a  href="{% url 'clasificacion' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-trophy"/></svg>
+                <span>Clasificación</span>
+            </a>
+
+            <a class="nav-active" aria-current="page" href="{% url 'historial' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-chart-no-axes-column"/></svg>
+                <span>Historial y estadísticas</span>
+            </a>
+
+            <a href="{% url 'perfil' %}">
+                <svg class="hm-icon" aria-hidden="true"><use href="#hm-user-round"/></svg>
+                <span>Mi perfil</span>
+            </a>
+
+        </nav>
+    </header>
     <div class="historial-header">
         <div>
             <h1>Historial de partidas</h1>
@@ -15,6 +63,9 @@
         <a href="{% url 'inicio' %}" class="btn-volver">Volver al inicio</a>
     </div>
 
+    <div class="historial-dashboard">
+    <aside class="resumen-panel panel">
+    <h2 class="panel-title">▥ Resumen general</h2>
     <!-- RESUMEN DE ESTADÍSTICAS -->
     <section class="estadisticas-grid">
 
@@ -29,12 +80,12 @@
         </div>
 
         <div class="estadistica-card">
-            <span>Derrotas</span>
+            <span>Sin victoria</span>
             <h2>{{ estadisticas.derrotas }}</h2>
         </div>
 
         <div class="estadistica-card">
-            <span>Porcentaje de victorias</span>
+            <span>Tasa de victoria</span>
             <h2>{{ estadisticas.porcentaje_victorias }}%</h2>
         </div>
 
@@ -45,41 +96,49 @@
 
     </section>
 
+    <div class="victoria-panel">
+        <h3>Porcentaje de victorias</h3>
+        <div class="victoria-ring" style="--victoria: {{ estadisticas.porcentaje_victorias|unlocalize }}%;"><strong>{{ estadisticas.porcentaje_victorias }}%</strong></div>
+        <p>Las partidas sin victoria incluyen derrotas, abandonos y tiempo agotado.</p>
+    </div>
+    </aside>
     <!-- MEJORES RESULTADOS -->
-    <section class="mejores-resultados">
-        <h2>Mis mejores resultados</h2>
+    <aside class="mejores-resultados panel">
+        <h2 class="panel-title">🏆 Mis mejores resultados</h2>
 
         <div class="mejores-grid">
             {% for dificultad, partida in mejores.items %}
                 <div class="mejor-card">
-                    <span>{{ dificultad }}</span>
+                    <span>{% if dificultad == "FACIL" %}Fácil{% elif dificultad == "DIFICIL" %}Difícil{% else %}Normal{% endif %}</span>
 
                     {% if partida %}
                         <h3>{{ partida.puntaje }} puntos</h3>
                         <p>Duración: {{ partida.duracion_segundos }} segundos</p>
                     {% else %}
                         <h3>Sin resultados</h3>
-                        <p>Completa una partida para registrar tu marca.</p>
+                        <p>Gana una partida para registrar tu marca.</p>
                     {% endif %}
                 </div>
             {% endfor %}
         </div>
-    </section>
+    </aside>
 
+    <div class="partidas-panel panel">
+    <h2 class="panel-title">◷ Historial de partidas</h2>
     <!-- FILTROS -->
     <section class="filtros-section">
         <h2>Filtrar partidas</h2>
 
         <form method="get" class="filtros-form">
 
-            <select name="dificultad">
+            <select name="dificultad" aria-label="Dificultad">
                 <option value="">Todas las dificultades</option>
                 <option value="FACIL" {% if filtro_dificultad == "FACIL" %}selected{% endif %}>Fácil</option>
                 <option value="NORMAL" {% if filtro_dificultad == "NORMAL" %}selected{% endif %}>Normal</option>
                 <option value="DIFICIL" {% if filtro_dificultad == "DIFICIL" %}selected{% endif %}>Difícil</option>
             </select>
 
-            <select name="resultado">
+            <select name="resultado" aria-label="Resultado">
                 <option value="">Todos los resultados</option>
                 <option value="GANADA" {% if filtro_resultado == "GANADA" %}selected{% endif %}>Ganada</option>
                 <option value="PERDIDA" {% if filtro_resultado == "PERDIDA" %}selected{% endif %}>Perdida</option>
@@ -87,7 +146,7 @@
                 <option value="ABANDONADA" {% if filtro_resultado == "ABANDONADA" %}selected{% endif %}>Abandonada</option>
             </select>
 
-            <input type="date" name="fecha" value="{{ filtro_fecha }}">
+            <input type="date" aria-label="Fecha de partida" name="fecha" value="{{ filtro_fecha }}">
 
             <button type="submit">Aplicar filtros</button>
             <a href="{% url 'historial' %}">Limpiar</a>
@@ -117,11 +176,13 @@
                         <td>{{ partida.inicio_servidor|date:"d/m/Y H:i" }}</td>
                         <td>{{ partida.get_dificultad_display }}</td>
                         <td>
+                            <span class="estado estado-{{ partida.estado|lower }}">
                             {% if "tablero" in partida.estado_juego %}
                                 <a href="{% url 'resultado_partida' partida.id %}">{{ partida.get_estado_display }}</a>
                             {% else %}
                                 {{ partida.get_estado_display }}
                             {% endif %}
+                            </span>
                         </td>
                         <td>{{ partida.puntaje }}</td>
                         <td>{{ partida.duracion_segundos }} s</td>
@@ -155,5 +216,8 @@
         </div>
     </section>
 
+    </div>
+    </div>
+    <footer class="historial-footer">Buscaminas · Grupo 3 · Arquitectura de Computadoras</footer>
 </div>
 {% endblock %}
