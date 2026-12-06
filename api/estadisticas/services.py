@@ -121,9 +121,9 @@ def obtener_mejores_resultados(usuario):
     return mejores
 
 
-def obtener_clasificacion(dificultad):
+def obtener_clasificacion(dificultad, *, limite=10):
     """
-    Obtiene los 10 mejores resultados de una dificultad.
+    Obtiene los mejores resultados de una dificultad hasta el límite indicado.
 
     Cada usuario aparece una sola vez.
     Solo se consideran partidas ganadas.
@@ -153,6 +153,7 @@ def obtener_clasificacion(dificultad):
                     F("duracion_segundos").asc(),
                     F("fin_servidor").asc(nulls_last=True),
                     F("inicio_servidor").asc(),
+                    F("id").asc(),
                 ],
             )
         )
@@ -170,7 +171,8 @@ def obtener_clasificacion(dificultad):
             "duracion_segundos",
             F("fin_servidor").asc(nulls_last=True),
             "inicio_servidor",
-        )[:10]
+            "id",
+        )[:limite]
     )
 
     return clasificacion

@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render
@@ -59,9 +60,33 @@ def clasificacion(request):
     if dificultad not in DIFICULTADES:
         dificultad = "FACIL"
 
-    resultados = obtener_clasificacion(dificultad)
+    resultados = list(obtener_clasificacion(dificultad, limite=None))
+    filas = []
+    mi_marca = None
+    for puesto, partida in enumerate(resultados, start=1):
+        minutos, segundos = divmod(partida.duracion_segundos, 60)
+        fila = {
+            "usuario": partida.usuario,
+            "puesto": puesto,
+            "partida": partida,
+            "duracion": f"{minutos:02d}:{segundos:02d}",
+        }
+        filas.append(fila)
+        if partida.usuario_id == request.user.pk:
+            mi_marca = fila
 
+    usuarios_sin_marca = get_user_model().objects.exclude(
+        pk__in=[partida.usuario_id for partida in resultados],
+    ).only("username").order_by("username", "pk")
+    filas.extend({"usuario": usuario} for usuario in usuarios_sin_marca)
+    pagina = Paginator(filas, 10).get_page(request.GET.get("page"))
+
+    niveles = {"FACIL": ("Fácil", 8), "NORMAL": ("Normal", 10), "DIFICIL": ("Difícil", 12)}
     return render(request, "estadisticas/clasificacion.html", {
         "resultados": resultados,
+        "pagina": pagina,
+        "mi_marca": mi_marca,
         "dificultad_actual": dificultad,
+        "niveles": [(clave, nombre, lado) for clave, (nombre, lado) in niveles.items()],
+        "nivel_actual": niveles[dificultad][0],
     })
