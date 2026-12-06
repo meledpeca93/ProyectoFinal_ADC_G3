@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800&display=swap">
-<link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}?v=3705275e07b0">
+<link rel="stylesheet" href="{% static 'estadisticas/css/clasificacion.css' %}?v=1ed242577344">
 {% endblock %}
 
 {% block content %}
@@ -17,6 +17,7 @@
 
     <!-- NAVEGACIÓN PRINCIPAL -->
         {% include "juego/inicio_iconos.html" %}
+    {% include "estadisticas/clasificacion_iconos.html" %}
 
     <header class="clasificacion-nav">
         <a class="clasificacion-brand" href="{% url 'inicio' %}">
@@ -54,7 +55,7 @@
         </nav>
         {% if user.is_authenticated %}
             <a class="cuenta" href="{% url 'perfil' %}">
-                <svg class="avatar" aria-hidden="true"><use href="#hm-user-round"/></svg>
+                <svg class="avatar" aria-hidden="true"><use href="#ranking-avatar"/></svg>
                 {{ user.username }}
             </a>
         {% else %}
@@ -95,25 +96,31 @@
                     <thead>
                         <tr>
                             <th scope="col" aria-label="Puesto">#</th>
-                            <th scope="col">Usuario</th>
-                            <th scope="col">Puntaje</th>
-                            <th scope="col">Duración</th>
-                            <th scope="col">Fecha</th>
+                            <th scope="col"><span class="columna-titulo"><svg class="hm-icon" aria-hidden="true"><use href="#hm-user-round"/></svg> Usuario</span></th>
+                            <th scope="col"><span class="columna-titulo"><svg class="hm-icon" aria-hidden="true"><use href="#ranking-estrella"/></svg> Puntaje</span></th>
+                            <th scope="col"><span class="columna-titulo"><svg class="hm-icon" aria-hidden="true"><use href="#ranking-reloj"/></svg> Duración</span></th>
+                            <th scope="col"><span class="columna-titulo"><svg class="hm-icon" aria-hidden="true"><use href="#ranking-calendario"/></svg> Fecha</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for fila in pagina %}
                             <tr{% if fila.puesto %} class="puesto-{{ fila.puesto }}"{% endif %}>
                                 <td>
-                                    {% if fila.puesto %}
-                                        <span class="posicion">
-                                            {% if fila.puesto <= 3 %}<svg class="hm-icon" aria-hidden="true"><use href="#hm-trophy"/></svg>{% endif %}
-                                            {{ fila.puesto }}
+                                    {% if fila.puesto and fila.puesto <= 3 %}
+                                        <span class="medalla-puesto">
+                                            <svg class="laurel" aria-hidden="true"><use href="#ranking-laurel"/></svg>
+                                            <span class="copa-puesto">
+                                                <svg viewBox="0 0 44 44" aria-hidden="true"><path fill="currentColor" d="M9 4h26v4h7v6c0 7-5 11-12 12-1 2-3 4-6 5v5h7v5H13v-5h7v-5c-3-1-5-3-6-5C7 25 2 21 2 14V8h7V4Zm0 8H6v2c0 4 2 6 6 8-2-3-3-7-3-10Zm26 0c0 3-1 7-3 10 4-2 6-4 6-8v-2h-3Z"/></svg>
+                                                <strong>{{ fila.puesto }}</strong>
+                                            </span>
+                                            <svg class="laurel laurel-derecho" aria-hidden="true"><use href="#ranking-laurel"/></svg>
                                         </span>
+                                    {% elif fila.puesto %}
+                                        <span class="posicion">{{ fila.puesto }}</span>
                                     {% else %}—{% endif %}
                                 </td>
                                 <th scope="row">
-                                    <span class="jugador"><svg class="avatar" aria-hidden="true"><use href="#hm-user-round"/></svg>{{ fila.usuario.username }}</span>
+                                    <span class="jugador"><svg class="avatar" aria-hidden="true"><use href="#ranking-avatar"/></svg>{{ fila.usuario.username }}</span>
                                 </th>
                                 {% if fila.partida %}
                                     <td class="puntaje">{{ fila.partida.puntaje }}</td>
@@ -139,20 +146,22 @@
         </section>
 
         <aside class="paneles-laterales">
-            <section class="panel">
+            <section class="panel panel-posicion">
                 <h2><svg class="hm-icon" aria-hidden="true"><use href="#hm-user-round"/></svg> Tu posición</h2>
                 <div class="panel-contenido">
-                    {% if mi_marca %}
-                        <strong class="mi-puesto">#{{ mi_marca.puesto }}</strong>
-                        <span class="mi-usuario">{{ user.username }}</span>
+                    {% if user.is_authenticated %}
+                        <div class="mi-emblema">
+                            <svg class="laurel" aria-hidden="true"><use href="#ranking-laurel"/></svg>
+                            <strong class="mi-puesto">{% if mi_marca %}#{{ mi_marca.puesto }}{% else %}<span class="sin-puesto">Sin puesto</span>{% endif %}</strong>
+                            <svg class="laurel laurel-derecho" aria-hidden="true"><use href="#ranking-laurel"/></svg>
+                        </div>
+                        <span class="mi-usuario"><svg class="avatar" aria-hidden="true"><use href="#ranking-avatar"/></svg>{{ user.username }}</span>
                         <dl>
-                            <div><dt>Mejor puntaje ({{ nivel_actual }})</dt><dd class="puntaje">{{ mi_marca.partida.puntaje }}</dd></div>
-                            <div><dt>Duración de tu mejor marca</dt><dd>{{ mi_marca.duracion }}</dd></div>
-                            <div><dt>Fecha</dt><dd>{{ mi_marca.partida.fin_servidor|date:"d M Y"|default:"—" }}</dd></div>
+                            <div><dt><svg class="hm-icon" aria-hidden="true"><use href="#ranking-estrella"/></svg> Mejor puntaje ({{ nivel_actual }})</dt><dd class="puntaje">{% if mi_marca %}{{ mi_marca.partida.puntaje }}{% else %}—{% endif %}</dd></div>
+                            <div><dt><svg class="hm-icon" aria-hidden="true"><use href="#ranking-reloj"/></svg> Duración de tu marca</dt><dd>{{ mi_marca.duracion|default:"—" }}</dd></div>
+                            <div><dt><svg class="hm-icon" aria-hidden="true"><use href="#ranking-calendario"/></svg> Fecha</dt><dd>{{ mi_marca.partida.fin_servidor|date:"d M Y"|default:"—" }}</dd></div>
                         </dl>
-                    {% elif user.is_authenticated %}
-                        <p>Gana una partida en {{ nivel_actual }} para obtener tu primera marca.</p>
-                        <a href="{% url 'inicio' %}">Elegir dificultad y jugar</a>
+                        {% if not mi_marca %}<a class="posicion-jugar" href="{% url 'inicio' %}">Juega y gana tu primera marca</a>{% endif %}
                     {% else %}
                         <p><a href="{% url 'cuentas:login' %}?next={{ request.get_full_path|urlencode }}">Inicia sesión</a> para consultar tu posición.</p>
                     {% endif %}
@@ -160,7 +169,7 @@
             </section>
 
             <section class="panel">
-                <h2><svg class="hm-icon" aria-hidden="true"><use href="#hm-trophy"/></svg> Reglas de desempate</h2>
+                <h2><svg class="hm-icon" aria-hidden="true"><use href="#ranking-balanza"/></svg> Reglas de desempate</h2>
                 <div class="panel-contenido">
                     <p>Si dos jugadores tienen el mismo puntaje, el orden se define por estos criterios.</p>
                     <ol>

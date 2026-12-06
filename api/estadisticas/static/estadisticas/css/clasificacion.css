@@ -152,6 +152,22 @@ main:has(> .clasificacion-container) {
     padding: clamp(.65rem, 1vw, 1.25rem);
 }
 
+.selector-dificultad {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.selector-dificultad::after {
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 30%;
+    background: linear-gradient(150deg, #294663, #142439 75%);
+    clip-path: polygon(0 57%, 15% 40%, 30% 56%, 68% 12%, 100% 41%, 100% 100%, 0 100%);
+    content: "";
+}
+
 .selector-dificultad h2 {
     padding: .45rem .35rem 1rem;
     border-bottom: 1px solid var(--borde);
@@ -184,6 +200,19 @@ main:has(> .clasificacion-container) {
 .niveles-lateral a {
     padding: .75rem .85rem;
     gap: .9rem;
+}
+
+.niveles-lateral a[aria-current]::after {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: var(--cian);
+    color: #072134;
+    font-size: .85rem;
+    content: "✓";
 }
 
 .niveles a small {
@@ -283,8 +312,7 @@ main:has(> .clasificacion-container) {
     border-radius: 50%;
     background: #1c3b5e;
     fill: none;
-    stroke: var(--texto);
-    stroke-width: 2.4;
+    color: var(--texto);
 }
 
 .posicion {
@@ -297,31 +325,97 @@ main:has(> .clasificacion-container) {
     font-weight: 700;
 }
 
-.puesto-1 { --medalla: #ffd04b; background: #3b3220; }
-.puesto-2 { --medalla: #cce4f8; background: #233a51; }
-.puesto-3 { --medalla: #ffb470; background: #3c2a22; }
+.puesto-1 {
+    --medalla: #ffca32;
+    --borde-podio: #e4a920;
+    --fondo-podio: #463510;
+    --sombra-podio: #b97e21;
+}
 
-.tabla-contenido tr:is(.puesto-1, .puesto-2, .puesto-3) > * {
-    border-block: 1px solid var(--medalla);
+.puesto-2 {
+    --medalla: #dcecff;
+    --borde-podio: #9cb8d2;
+    --fondo-podio: #253e57;
+    --sombra-podio: #5b85ae;
+}
+
+.puesto-3 {
+    --medalla: #ffb66f;
+    --borde-podio: #d68d54;
+    --fondo-podio: #4b2e20;
+    --sombra-podio: #aa673e;
+}
+
+.tabla-contenido tbody tr:is(.puesto-1, .puesto-2, .puesto-3) {
+    background: linear-gradient(180deg, var(--fondo-podio), #121925);
+}
+
+.tabla-contenido tbody tr:is(.puesto-1, .puesto-2, .puesto-3) > * {
+    padding-block: .48rem;
+    border-block: 1px solid var(--borde-podio);
+    box-shadow: inset 0 7px 8px -8px var(--sombra-podio), inset 0 -7px 8px -8px var(--sombra-podio);
 }
 
 .tabla-contenido tr:is(.puesto-1, .puesto-2, .puesto-3) > :first-child {
-    border-left: 1px solid var(--medalla);
-    border-radius: .6rem 0 0 .6rem;
+    border-left: 1px solid var(--borde-podio);
+    border-radius: .75rem 0 0 .75rem;
 }
 
 .tabla-contenido tr:is(.puesto-1, .puesto-2, .puesto-3) > :last-child {
-    border-right: 1px solid var(--medalla);
-    border-radius: 0 .6rem .6rem 0;
+    border-right: 1px solid var(--borde-podio);
+    border-radius: 0 .75rem .75rem 0;
 }
 
 .puesto-1 .puntaje,
-.tabla-contenido tr:is(.puesto-1, .puesto-2, .puesto-3) .posicion {
+.medalla-puesto {
     color: var(--medalla);
 }
 
-.tabla-contenido tr:is(.puesto-1, .puesto-2, .puesto-3) .posicion {
-    background: transparent;
+.medalla-puesto,
+.columna-titulo {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    vertical-align: middle;
+}
+
+.medalla-puesto .laurel {
+    width: .95rem;
+    height: 1.8rem;
+}
+
+.laurel-derecho {
+    transform: scaleX(-1);
+}
+
+.copa-puesto {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+}
+
+.copa-puesto svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.copa-puesto strong {
+    position: relative;
+    padding-bottom: .45rem;
+    color: #151b24;
+    font-size: .9rem;
+}
+
+.columna-titulo {
+    gap: .55rem;
+}
+
+.columna-titulo .hm-icon {
+    color: #c4d9ef;
 }
 
 .puntaje {
@@ -353,21 +447,56 @@ main:has(> .clasificacion-container) {
     text-decoration: underline;
 }
 
-.mi-puesto,
+.panel-posicion .panel-contenido {
+    border-radius: 1rem;
+    background: radial-gradient(ellipse at 50% 16%, #12304a, #071525 70%);
+    box-shadow: inset 0 0 0 1px #284057;
+}
+
+.mi-emblema,
 .mi-usuario {
-    display: block;
-    text-align: center;
-    overflow-wrap: anywhere;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .7rem;
+}
+
+.mi-emblema .laurel {
+    flex: none;
+    width: clamp(1.55rem, 2.65vw, 2.5rem);
+    height: 3.75rem;
+    color: var(--cian);
+    filter: drop-shadow(0 0 .45rem #00caff9a);
 }
 
 .mi-puesto {
-    font-size: clamp(2.2rem, 3.5vw, 3.2rem);
+    font-size: clamp(2.2rem, 3.5vw, 3.4rem);
+    line-height: 1.15;
     text-shadow: 0 0 1rem #00ccff9f;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.sin-puesto {
+    display: block;
+    font-size: 1.2rem;
 }
 
 .mi-usuario {
-    margin: .4rem 0 .8rem;
+    margin: .6rem 0 .9rem;
     font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.mi-usuario .avatar {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-color: #278fbd;
+}
+
+.posicion-jugar {
+    display: inline-block;
+    margin-top: .5rem;
 }
 
 .panel-contenido dl,
@@ -385,7 +514,14 @@ main:has(> .clasificacion-container) {
 }
 
 .panel-contenido dt {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
     color: var(--secundario);
+}
+
+.panel-contenido dl div:first-child .hm-icon {
+    color: #ffce42;
 }
 
 .panel-contenido dd {
@@ -399,16 +535,31 @@ main:has(> .clasificacion-container) {
 }
 
 .panel-contenido ol {
-    padding-left: 1.5rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: desempate;
 }
 
 .panel-contenido li {
-    padding: .45rem 0;
+    display: flex;
+    align-items: baseline;
+    gap: .65rem;
+    padding: .65rem 0;
+    border-top: 1px solid var(--borde);
+    counter-increment: desempate;
 }
 
-.panel-contenido li::marker {
-    color: #ffd04b;
+.panel-contenido li::before {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: #ffbf22;
+    color: #28210e;
     font-weight: 800;
+    content: counter(desempate);
 }
 
 .paginacion,
@@ -488,11 +639,22 @@ main:has(> .clasificacion-container) {
     }
 
     .tabla-contenido .avatar,
-    .posicion .hm-icon {
+    .columna-titulo .hm-icon,
+    .medalla-puesto .laurel {
         display: none;
     }
 
     .paneles-laterales {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .copa-puesto {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .copa-puesto strong {
+        padding-bottom: .33rem;
+        font-size: .7rem;
     }
 }
