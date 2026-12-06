@@ -55,7 +55,7 @@ def historial(request):
 
 
 def clasificacion(request):
-    dificultad = (request.GET.get("nivel") or request.GET.get("dificultad", "FACIL")).upper()
+    dificultad = (request.GET.get("nivel") or request.GET.get("dificultad", "NORMAL")).upper()
 
     if dificultad not in DIFICULTADES:
         dificultad = "FACIL"

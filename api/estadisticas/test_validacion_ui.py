@@ -221,7 +221,7 @@ class PruebasValidacionEstadisticas(TestCase):
 
         self.client.force_login(self.usuario)
         url = reverse("clasificacion")
-        primera = self.client.get(url)
+        primera = self.client.get(url, {"nivel": "facil"})
         segunda = self.client.get(url, {"nivel": "facil", "page": 2})
 
         self.assertEqual(primera.context["mi_marca"]["puesto"], 12)
@@ -234,3 +234,13 @@ class PruebasValidacionEstadisticas(TestCase):
         )
         self.assertContains(segunda, usuario_sin_marca.username)
         self.assertContains(segunda, "Sin marca")
+
+
+    def test_posicion_propia_sin_marca_en_el_nivel_predeterminado(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("clasificacion"))
+
+        self.assertEqual(respuesta.context["dificultad_actual"], "NORMAL")
+        self.assertContains(respuesta, "Sin puesto")
+        self.assertContains(respuesta, 'class="mi-emblema"')
+        self.assertContains(respuesta, "Mejor puntaje (Normal)")
