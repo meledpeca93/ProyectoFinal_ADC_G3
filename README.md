@@ -4,6 +4,17 @@ Proyecto final de Arquitectura de Computadoras de la Universidad Tecnologica de 
 
 Aplicacion web de Buscaminas desarrollada con Django, PostgreSQL, Caddy y Docker Compose.
 
+## Integrantes
+
+- Milton Javier Mejía Bardales
+- Nelsi Johana García Cerín
+- Emerson Ariel Midence
+- Ismael Edgardo Funez
+- Dimas Hernández
+- Kenaliz Ayeska Chávez Servellón
+- Edith Palencia
+- Melvin Edgardo Peña Caballero
+
 ## 1. Funcionalidades
 
 - Registro, inicio y cierre de sesion.
