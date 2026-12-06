@@ -209,3 +209,28 @@ class PruebasValidacionEstadisticas(TestCase):
 
         for i in range(3):
             self.assertContains(respuesta, f"podio_{i}")
+
+    def test_clasificacion_global_pagina_y_muestra_la_posicion_propia(self):
+        self.crear_partida(usuario=self.usuario, puntaje=999, duracion=65)
+        usuario_sin_marca = Usuario.objects.create_user(username="sin_victoria_facil")
+        self.crear_partida(usuario=usuario_sin_marca, dificultad="NORMAL")
+
+        for i in range(11):
+            usuario = Usuario.objects.create_user(username=f"global_{i}")
+            self.crear_partida(usuario=usuario, puntaje=1000 + i)
+
+        self.client.force_login(self.usuario)
+        url = reverse("clasificacion")
+        primera = self.client.get(url)
+        segunda = self.client.get(url, {"nivel": "facil", "page": 2})
+
+        self.assertEqual(primera.context["mi_marca"]["puesto"], 12)
+        self.assertContains(primera, "#12")
+        self.assertContains(primera, "01:05")
+        self.assertNotContains(primera, usuario_sin_marca.username)
+        self.assertEqual(
+            [fila.get("puesto") for fila in segunda.context["pagina"]],
+            [11, 12, None],
+        )
+        self.assertContains(segunda, usuario_sin_marca.username)
+        self.assertContains(segunda, "Sin marca")

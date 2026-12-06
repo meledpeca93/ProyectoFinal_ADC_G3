@@ -24,7 +24,7 @@ Python 3.12, Django 5.2 LTS, Django Templates, HTML, CSS, JS, PostgreSQL 16, Doc
 - Registro con nombre único, correo válido, validadores contraseña Django, login, logout POST, privacidad 404 para partida ajena.
 - Inicio, registro/login, instrucciones, selección de dificultad, tablero, resultado, perfil, historial paginado, clasificación por nivel.
 - Perfil: partidas jugadas/ganadas/perdidas, porcentaje victorias, máximo puntaje, promedio tiempo por nivel, alias y preferencias música/efectos/silencio.
-- Clasificación pública: top 10 de ganadas por dificultad, solo mejor partida por usuario; desempate por menor duración y luego fecha.
+- Clasificación pública por dificultad, paginada de 10 en 10. Cada jugador figura una vez con su mejor victoria. Los empates se ordenan por menor duración y luego por la fecha más antigua. Los usuarios sin victorias aparecen al final sin puesto.
 - Responsive desde 360 px sin scroll horizontal. Sonidos de acción/errores/cascada/bandera/explosión/alerta/victoria/derrota y música en bucle; volúmenes independientes guardados; audio tras interacción. Licencias en CREDITOS.md.
 
 ## Infraestructura y seguridad
